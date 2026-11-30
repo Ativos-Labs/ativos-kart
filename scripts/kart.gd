@@ -967,6 +967,7 @@ func _physics_process(delta: float) -> void:
 	var input := _gather_input()
 	var throttle: float = input.throttle
 	var brake: float = input.brake
+	var pull: float = input.get("pull", brake)
 	var raw_steer: float = input.steer
 	var drift_held: bool = input.drift
 	var drift_pressed: bool = input.drift_pressed
@@ -987,6 +988,7 @@ func _physics_process(delta: float) -> void:
 		# controle por um instante.
 		throttle = 0.0
 		brake = 0.0
+		pull = 0.0
 		raw_steer = 0.0
 		drift_held = false
 		drift_pressed = false
@@ -1003,7 +1005,7 @@ func _physics_process(delta: float) -> void:
 	# --- Asa-delta: abre perto do alto do arco; no ar o freio levanta o bico. ----
 	if _glide_pending and not on_floor and _air_time >= GLIDE_OPEN_DELAY:
 		_open_glider()
-	_glide_pull = move_toward(_glide_pull, brake if gliding else 0.0, 3.0 * delta)
+	_glide_pull = move_toward(_glide_pull, pull if gliding else 0.0, 3.0 * delta)
 	if gliding:
 		_glide_time += delta
 
@@ -1243,9 +1245,15 @@ func _gather_input() -> Dictionary:
 	var steer := Input.get_axis(input_prefix + "direita", input_prefix + "esquerda")
 	# No analógico, toques leves viram pouco (o teclado continua indo de 0 a 1).
 	steer = signf(steer) * pow(absf(steer), steer_curve)
+	var throttle := Input.get_action_strength(input_prefix + "acelerar")
+	var back := Input.get_action_strength(input_prefix + "frear")
 	return {
-		"throttle": Input.get_action_strength(input_prefix + "acelerar"),
-		"brake": Input.get_action_strength(input_prefix + "frear"),
+		"throttle": throttle,
+		# Acelerando, o botão de trás não freia nem desfaz o drift: ele fica só para mirar
+		# o item para trás (race_items.gd). Solto o acelerador, freia e dá ré como antes.
+		"brake": 0.0 if throttle > 0.05 else back,
+		# Planando, o botão de trás levanta o bico da asa mesmo acelerando.
+		"pull": back,
 		"steer": steer,
 		"drift": Input.is_action_pressed(input_prefix + "drift"),
 		"drift_pressed": Input.is_action_just_pressed(input_prefix + "drift"),
