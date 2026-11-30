@@ -165,6 +165,8 @@ var _fade_rect: ColorRect
 ## Ícone de carregamento sobre o fade (entra depois do escuro, sai antes de clarear).
 var _loading_icon: LoadingIcon
 var _changing_scene := false
+## Segura teclado e controle durante a troca de tela (o fade já segura o mouse).
+var _input_blocker: _InputBlocker
 ## Pista da corrida gerada atrás do fade (veja `_prepare_scene`), à espera da cena da
 ## corrida (`take_prebuilt_track`).
 var _prebuilt_track: Track
@@ -224,6 +226,36 @@ func _ready() -> void:
 	_loading_icon.modulate.a = 0.0
 	_loading_icon.hide()
 	layer.add_child(_loading_icon)
+
+	_input_blocker = _InputBlocker.new()
+	_input_blocker.name = "BloqueioDeEntrada"
+	get_tree().root.add_child.call_deferred(_input_blocker)
+
+
+## Durante a troca de tela (`goto_scene`) nenhuma tecla ou botão de controle chega às
+## telas. Sem isso um Enter no meio do fade de entrada confirmava a tela nova, ela se
+## travava esperando a troca seguinte e `goto_scene` (ainda ocupado) ignorava o pedido:
+## a tela ficava parada até clicar com o mouse. O `_input` corre do último nó da árvore
+## para o primeiro, então este nó fica sempre depois da tela atual (`_block_last`).
+class _InputBlocker extends Node:
+	var active := false
+
+	func _ready() -> void:
+		process_mode = Node.PROCESS_MODE_ALWAYS
+
+	func _input(event: InputEvent) -> void:
+		if active and not (event is InputEventMouseMotion or event is InputEventJoypadMotion):
+			get_viewport().set_input_as_handled()
+
+
+## Liga ou desliga o bloqueio e põe o nó depois da tela atual.
+func _block_input(on: bool) -> void:
+	if not is_instance_valid(_input_blocker):
+		return
+	_input_blocker.active = on
+	if _input_blocker.is_inside_tree():
+		var root := get_tree().root
+		root.move_child.call_deferred(_input_blocker, -1)
 
 
 func _notification(what: int) -> void:
@@ -482,6 +514,7 @@ func goto_scene(path: String) -> void:
 	if render_scale:
 		render_scale.hold(true)
 	_fade_rect.mouse_filter = Control.MOUSE_FILTER_STOP
+	_block_input(true)
 	# Nos menus toca o tema do menu (sem recomeçar de uma tela para outra); a corrida
 	# começa em silêncio e a trilha da pista entra no "VAI!".
 	music.play(&"" if path == SCENE_RACE else &"menu", 0.4)
@@ -513,6 +546,8 @@ func goto_scene(path: String) -> void:
 		get_tree().change_scene_to_file(path)
 	await get_tree().process_frame
 	await get_tree().process_frame
+	# A tela nova entrou por último na raiz: o bloqueio volta a ficar depois dela.
+	_block_input(true)
 	var entered := get_tree().current_scene
 	if entered and entered.get(&"loading"):
 		await entered.loaded
@@ -536,6 +571,7 @@ func goto_scene(path: String) -> void:
 	fade_in.tween_property(_fade_rect, "color:a", 0.0, 0.3)
 	await fade_in.finished
 	_fade_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_block_input(false)
 	_changing_scene = false
 	if render_scale:
 		render_scale.hold(false)
