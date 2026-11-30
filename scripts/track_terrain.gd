@@ -68,6 +68,12 @@ var valleys: Array[Dictionary] = []
 ## Expoente do perfil da encosta do vale (maior = paredão mais reto no alto).
 var valley_steepness := 3.0
 
+## Altura de cada amostra que entra na média (o chão longe da pista); vazio = a das
+## próprias amostras. As curvas inclinadas afundam o chão junto da borda de dentro, mas
+## isso não pode baixar o terreno do mapa inteiro (no Estádio a cidade toda ficava abaixo
+## da água e quase não tinha prédios).
+var level_heights := PackedFloat32Array()
+
 var _pts := PackedVector2Array()
 var _ys := PackedFloat32Array()
 var _mean_y := 0.0
@@ -265,7 +271,7 @@ func setup(samples: PackedVector3Array, seed_value: int, bridge_mask := PackedBy
 		else:
 			solid_pts.append(_pts[i])
 			solid_ids.append(i)
-			sum_y += s.y
+			sum_y += level_heights[i] if i < level_heights.size() else s.y
 	_mean_y = sum_y / maxf(solid_pts.size(), 1)
 	for y in _ys:
 		if absf(y - _ys[0]) > 0.001:

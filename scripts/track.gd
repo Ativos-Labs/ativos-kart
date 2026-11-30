@@ -361,6 +361,9 @@ var ups := PackedVector3Array()
 var bank_angles := PackedFloat32Array()
 ## As amostras antes de inclinar (o terreno segue estas: a borda de dentro).
 var ground_samples := PackedVector3Array()
+## Altura de cada amostra antes das curvas inclinadas afundarem o chão: a média delas é a
+## altura do terreno longe da pista (TrackTerrain.level_heights).
+var level_heights := PackedFloat32Array()
 var distances := PackedFloat32Array()
 ## Curvatura (1/raio) em cada amostra; positivo = curva para a direita.
 var curvature := PackedFloat32Array()
@@ -665,6 +668,7 @@ func build_geometry(defer_physics := false) -> void:
 		terrain.deck_half = road_width * 0.5 + shoulder_width + wall_thickness
 		terrain.flat_distance = road_width * 0.5 + shoulder_width + wall_thickness + 2.5
 		_setup_terrain_sections()
+		terrain.level_heights = level_heights
 		terrain.setup(ground_samples, decoration_seed, bridge_mask, rivers)
 		# A largada (arquibancada) fica num terreno plano.
 		var start := get_point_at(0.0)
@@ -905,6 +909,9 @@ func _sample_curve() -> void:
 	ups = PackedVector3Array()
 	bank_angles = PackedFloat32Array()
 	ground_samples = samples.duplicate()
+	level_heights.resize(samples.size())
+	for i in samples.size():
+		level_heights[i] = samples[i].y
 	if not banks.is_empty():
 		_apply_banks()
 
