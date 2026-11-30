@@ -22,7 +22,7 @@ func _init() -> void:
 	_make_shared()
 	bubbles = GPUParticles3D.new()
 	bubbles.name = "Bolhas"
-	bubbles.amount = 18
+	bubbles.amount = 34
 	bubbles.lifetime = 1.6
 	bubbles.local_coords = false
 	bubbles.emitting = false

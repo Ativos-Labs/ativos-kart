@@ -27,6 +27,12 @@ signal change_track_requested
 signal change_character_requested
 signal menu_requested
 
+const UNDERWATER_SHADER := preload("res://shaders/underwater_screen.gdshader")
+## Mergulho: tempo (s) da onda forte até a água acalmar.
+const SPLASH_TIME := 1.2
+## Saindo da água: tempo (s) até a tela secar.
+const WET_TIME := 2.6
+
 @onready var driver_name: Label = %DriverName
 @onready var track_name: Label = %TrackName
 @onready var place_badge: PlaceBadge = %PlaceBadge
@@ -65,6 +71,10 @@ var lap_pill: HudPill
 var item_slot: ItemSlot
 var contract_card: ContractCard
 var ink_overlay: InkOverlay
+## Tela debaixo d'água (cor da água, ondulação e vinheta), embaixo de tudo.
+var _underwater: ColorRect
+var _is_underwater := false
+var _water_tween: Tween
 ## Aviso de item vindo atrás do jogador (PEC dos Precatórios, Intimação).
 var alert: ItemAlert
 var _flash: ColorRect
@@ -131,13 +141,23 @@ func _build_item_widgets(slot_size: float, slot_pos: Vector2) -> void:
 	root.add_child(ink_overlay)
 	root.move_child(ink_overlay, 0)
 	ink_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_underwater = ColorRect.new()
+	_underwater.name = "Submerso"
+	_underwater.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_underwater.visible = false
+	var uw := ShaderMaterial.new()
+	uw.shader = UNDERWATER_SHADER
+	_underwater.material = uw
+	root.add_child(_underwater)
+	root.move_child(_underwater, 0)
+	_underwater.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_flash = ColorRect.new()
 	_flash.name = "Clarao"
 	_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_flash.color = Color(1, 1, 1, 0)
 	_flash.visible = false
 	root.add_child(_flash)
-	root.move_child(_flash, 1)
+	root.move_child(_flash, 2)
 	_flash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	item_slot = ItemSlot.new(slot_size)
 	item_slot.name = "SlotItem"
@@ -424,6 +444,36 @@ func set_place(place: int, total: int) -> void:
 
 
 ## Moedas do jogador (pula ao ganhar, pisca ao perder; no máximo o número fica laranja).
+## Câmera debaixo d'água: a tela puxa para `water` (a cor da névoa da água). Ao entrar,
+## a tela ondula forte e acalma (SPLASH_TIME); ao sair, fica molhada e seca (WET_TIME).
+## `instant`: sem as transições (o warm-up da corrida).
+func set_underwater(on: bool, water := Color(0.06, 0.52, 0.66), instant := false) -> void:
+	if _underwater == null or _is_underwater == on:
+		return
+	_is_underwater = on
+	var mat := _underwater.material as ShaderMaterial
+	if _water_tween:
+		_water_tween.kill()
+		_water_tween = null
+	mat.set_shader_parameter("underwater", 1.0 if on else 0.0)
+	mat.set_shader_parameter("splash", 0.0)
+	mat.set_shader_parameter("wet", 0.0)
+	if on:
+		mat.set_shader_parameter("water_color", water)
+	_underwater.visible = on
+	if instant:
+		return
+	_underwater.visible = true
+	_water_tween = create_tween()
+	if on:
+		_water_tween.tween_method(func(v: float): mat.set_shader_parameter("splash", v), 1.0, 0.0, SPLASH_TIME) \
+				.set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	else:
+		_water_tween.tween_method(func(v: float): mat.set_shader_parameter("wet", v), 1.0, 0.0, WET_TIME) \
+				.set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_SINE)
+		_water_tween.tween_callback(func(): _underwater.visible = _is_underwater)
+
+
 func set_coins(value: int, animate := true) -> void:
 	if value == _coins:
 		return

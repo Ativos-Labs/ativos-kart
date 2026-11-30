@@ -219,7 +219,7 @@ void fragment() {
 	if (under_f > 0.001) {
 		// Luz do sol dançando no fundo.
 		vec3 wp = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
-		emit += vec3(0.55, 0.85, 0.8) * caustics(wp.xz, TIME) * under_f * 0.5;
+		emit += vec3(0.55, 0.85, 0.8) * caustics(wp.xz, TIME) * under_f * 0.1;
 	}
 	EMISSION = emit;
 }

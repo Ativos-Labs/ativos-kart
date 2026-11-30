@@ -68,9 +68,12 @@ const SCALES := [0.5, 0.6, 0.75, 0.85, 1.0, 0.0]
 const SCENERY_NAMES := ["Reduzido", "Completo"]
 
 ## Cenário reduzido: os modelos com LOD simplificam com este erro na tela (pixels,
-## o padrão do projeto é 1) e a neve cai com esta fração dos flocos.
+## o padrão do projeto é 1) e a neve (e as outras partículas de cenário: as em
+## suspensão debaixo d'água e as colunas de bolhas) fica com esta fração.
 const REDUCED_LOD_PIXELS := 4.0
 const REDUCED_SNOW := 0.35
+## Partículas de cenário que seguem REDUCED_SNOW no cenário reduzido.
+const PARTICLE_GROUP := &"particulas_cenario"
 ## Sombras simples: alcance (m) e tamanho do mapa de sombras do sol.
 const SIMPLE_SHADOW_DISTANCE := 100.0
 const SIMPLE_SHADOW_ATLAS := 2048
@@ -427,7 +430,7 @@ func _on_node_added(node: Node) -> void:
 
 func _handles(node: Node) -> bool:
 	return node is WorldEnvironment or node is DirectionalLight3D or node is Snowfall \
-			or node.is_in_group(TrackScenery.DETAIL_GROUP)
+			or node.is_in_group(PARTICLE_GROUP) or node.is_in_group(TrackScenery.DETAIL_GROUP)
 
 
 func _apply_node(node: Node) -> void:
@@ -438,10 +441,17 @@ func _apply_node(node: Node) -> void:
 		_apply_environment((node as WorldEnvironment).environment)
 	elif node is DirectionalLight3D:
 		_apply_light(node as DirectionalLight3D)
-	elif node is Snowfall:
-		(node as Snowfall).amount_ratio = 1.0 if full_scenery else REDUCED_SNOW
+	elif node is GPUParticles3D:
+		(node as GPUParticles3D).amount_ratio = 1.0 if full_scenery else REDUCED_SNOW
 	elif node is Node3D:
 		(node as Node3D).visible = full_scenery
+
+
+## Ambiente que não está num WorldEnvironment (o da câmera debaixo d'água, Race):
+## brilho e SSAO como nas opções. Na web só vale quando a troca já vale (applies_live).
+func apply_environment(env: Environment) -> void:
+	if applies_live():
+		_apply_environment(env)
 
 
 func _apply_environment(env: Environment) -> void:

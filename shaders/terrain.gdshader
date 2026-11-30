@@ -33,7 +33,7 @@ uniform float strata_freq = 0.9;
 uniform vec3 rock_band : source_color = vec3(0.6, 0.55, 0.5);
 uniform float band_mix = 0.0;
 // Força das cáusticas (luz dançando no fundo debaixo d'água; 0 = sem, como no gelo).
-uniform float caustic_strength = 0.6;
+uniform float caustic_strength = 0.1;
 uniform vec3 dune_light : source_color = vec3(0.96, 0.8, 0.55);
 uniform vec3 dune_dark : source_color = vec3(0.84, 0.6, 0.36);
 // Grama verde na beira da água (oásis e margens do rio no deserto): até `grass_band` m

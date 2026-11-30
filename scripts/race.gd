@@ -56,6 +56,10 @@ const ENGINE_VOICE_KEEP := 4.0
 ## Camada de desenho (1..20) da etiqueta "J1" em cima do kart do J1; a do J2 é a
 ## seguinte, e assim por diante. A câmera de cada jogador não vê a etiqueta dele.
 const TAG_LAYER := 11
+## Densidade da névoa debaixo d'água.
+const UNDERWATER_FOG := 0.055
+## Altura (m) acima da superfície em que a câmera já usa a vista debaixo d'água.
+const UNDERWATER_MARGIN := 0.08
 ## Quem cai no vale (no vão sem pista) volta para a pista do outro lado quando fica
 ## esta altura (m) abaixo da linha entre as duas bordas.
 const GAP_FALL := 6.0
@@ -74,6 +78,8 @@ class Racer:
 	## Câmera e HUD do jogador.
 	var camera: ChaseCamera
 	var hud: Hud
+	## Partículas em volta da câmera debaixo d'água (pista com mergulho).
+	var motes: UnderwaterMotes
 	## Grand Prix: o participante da copa.
 	var entrant: GrandPrix.Entrant
 	## Metros andados desde a linha de chegada (negativo no grid).
@@ -156,6 +162,8 @@ var _record_class := ""
 var _engine_voice_timer := 0.0
 ## Ambiente da câmera debaixo d'água (névoa azul), se a pista tiver mergulho.
 var _underwater_env: Environment
+## Cor da água (névoa e tela) debaixo d'água.
+var _underwater_tint := Color()
 ## Altura (global) da água da pista.
 var _water_y := -INF
 
@@ -608,10 +616,15 @@ func warm_up() -> void:
 	for view in track.section_views():
 		var xf: Transform3D = track.global_transform * view.xform
 		cam.global_transform = xf
-		cam.environment = _underwater_env if view.under and _underwater_env else null
 		cam.reset_physics_interpolation()
+		if _underwater_env:
+			_set_underwater(humans[0], view.under, true)
+		else:
+			cam.environment = null
 		for i in 2:
 			await RenderingServer.frame_post_draw
+	if _underwater_env:
+		_set_underwater(humans[0], false, true)
 	cam.environment = null
 	# Volta inteira olhando para a frente, na altura da câmera.
 	for i in WARM_UP_VIEWS:
@@ -1323,28 +1336,58 @@ func _setup_underwater_view() -> void:
 	if base == null:
 		return
 	var env := base.duplicate() as Environment
+	# O brilho e o SSAO originais da pista (GraphicsQuality), para as opções poderem
+	# religar o que estava desligado quando a corrida começou.
+	if base.has_meta(GraphicsQuality.META):
+		env.set_meta(GraphicsQuality.META, base.get_meta(GraphicsQuality.META))
 	var tint := TrackTheme.underwater_fog(track.scenery)
 	env.fog_enabled = true
 	env.fog_light_color = tint
 	env.fog_light_energy = 1.0
 	env.fog_sun_scatter = 0.0
-	env.fog_density = 0.03
+	env.fog_density = UNDERWATER_FOG
 	env.fog_aerial_perspective = 0.0
 	env.fog_sky_affect = 1.0
 	env.adjustment_enabled = true
-	env.adjustment_saturation = base.adjustment_saturation * 1.05
-	env.adjustment_brightness = 0.92
+	env.adjustment_saturation = base.adjustment_saturation * 0.9
+	env.adjustment_brightness = 0.9
+	env.adjustment_contrast = 1.05
+	_underwater_tint = tint
 	_underwater_env = env
+	# Brilho/SSAO trocados nas opções no meio da corrida (pausa) valem aqui também.
+	GameState.settings.graphics.changed.connect(_on_graphics_changed)
+
+
+func _on_graphics_changed() -> void:
+	GameState.settings.graphics.apply_environment(_underwater_env)
 
 
 func _update_underwater_view(r: Racer) -> void:
 	var cam := r.camera
 	if cam == null:
 		return
-	var below := cam.global_position.y < _water_y - 0.05
+	# Já conta como debaixo d'água um pouco acima da superfície: rente à água o plano de
+	# perto da câmera corta a superfície (metade da tela via o fundo sem a névoa) e,
+	# entre a superfície e a face de baixo dela, nenhuma das duas aparece (cada uma só é
+	# desenhada de um lado) e o fundo ficava todo à vista, sem névoa.
+	_set_underwater(r, cam.global_position.y < _water_y + UNDERWATER_MARGIN)
+
+
+## Liga/desliga o que o jogador vê debaixo d'água: o ambiente com a névoa da água, a
+## tela tingida com vinheta (HUD) e as partículas em suspensão.
+func _set_underwater(r: Racer, below: bool, instant := false) -> void:
+	var cam := r.camera
 	var env: Environment = _underwater_env if below else null
 	if cam.environment != env:
 		cam.environment = env
+	if r.hud:
+		r.hud.set_underwater(below, _underwater_tint, instant)
+	if below and r.motes == null:
+		r.motes = UnderwaterMotes.new()
+		r.motes.target_camera = cam
+		add_child(r.motes)
+	if r.motes:
+		r.motes.set_active(below)
 
 
 ## Moeda pega por um jogador.

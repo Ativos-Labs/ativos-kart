@@ -150,7 +150,7 @@ void fragment() {
 		bed = mix(bed, algae_color * (0.8 + 0.4 * n_mid), algae * 0.6);
 		col = mix(col, bed, under_f);
 		rough = mix(rough, 0.6, under_f);
-		emit = vec3(0.55, 0.85, 0.8) * tcaustics(world_pos.xz, TIME) * under_f * 0.5;
+		emit = vec3(0.55, 0.85, 0.8) * tcaustics(world_pos.xz, TIME) * under_f * 0.1;
 	}
 
 	// --- Largada -----------------------------------------------------------------

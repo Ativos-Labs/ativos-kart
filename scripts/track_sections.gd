@@ -301,7 +301,9 @@ func _build_underwater(s: TrackSection, preview: bool) -> void:
 	under.set_shader_parameter("deep_color", fog)
 	under.set_shader_parameter("bright_color", fog.lerp(Color(0.85, 1.0, 1.0), 0.75))
 	plane.material = under
-	_add(plane, Transform3D(Basis(), Vector3(box.get_center().x, wl - 0.04, box.get_center().z)), node, false)
+	# Colada na superfície (só aparece de baixo): com folga, a câmera passando entre
+	# as duas não via nenhuma.
+	_add(plane, Transform3D(Basis(), Vector3(box.get_center().x, wl - 0.005, box.get_center().z)), node, false)
 
 	# Raios de sol inclinados, do alto até o fundo.
 	var shaft_mat := ShaderMaterial.new()
@@ -368,26 +370,40 @@ func _build_underwater(s: TrackSection, preview: bool) -> void:
 	var palette: Array[Color] = [Color(0.72, 0.76, 0.8), Color(0.55, 0.65, 0.45), Color(0.95, 0.55, 0.25)]
 	if sea:
 		palette = [Color(1.0, 0.82, 0.1), Color(0.2, 0.55, 1.0), Color(1.0, 0.45, 0.1), Color(0.95, 0.95, 1.0), Color(0.9, 0.3, 0.6)]
-	for k in (9 if sea else 6):
-		var p := _spot_beside(ids, 0.0, reach * 0.7, -_outside)
+	var flocks := (26 if sea else 15) / (3 if preview else 1)
+	var made := 0
+	var tries_f := 0
+	while made < flocks and tries_f < flocks * 4:
+		tries_f += 1
+		var p := _spot_beside(ids, 0.0, reach * 0.75, -_outside)
 		if p == Vector3.INF:
 			continue
 		var floor_y := p.y
 		var depth := wl - floor_y
 		if depth < 3.0:
 			continue
+		made += 1
 		var center := Vector3(p.x, floor_y + rng.randf_range(1.8, depth - 1.0), p.z)
 		var one: Array[Color] = [palette[rng.randi() % palette.size()]]
-		_flock(fx, fc, fcu, center, rng.randi_range(10, 18), Vector2(3.0, 9.0), rng.randf_range(2.0, 4.0),
-				rng.randf_range(0.7, 1.2) if sea else rng.randf_range(0.6, 0.9), 0.9, 0.3, one)
+		_flock(fx, fc, fcu, center, rng.randi_range(12, 24), Vector2(3.0, 10.0), rng.randf_range(2.0, 4.0),
+				rng.randf_range(0.7, 1.2) if sea else rng.randf_range(0.6, 0.9), 1.2, 0.3, one)
+	# Peixes soltos, maiores, nadando sozinhos em voltas largas.
+	for k in (16 if sea else 8) / (3 if preview else 1):
+		var p := _spot_beside(ids, 0.0, reach * 0.8, -_outside)
+		if p == Vector3.INF or wl - p.y < 3.5:
+			continue
+		var center := Vector3(p.x, p.y + rng.randf_range(1.5, wl - p.y - 1.2), p.z)
+		var one: Array[Color] = [palette[rng.randi() % palette.size()]]
+		_flock(fx, fc, fcu, center, rng.randi_range(1, 3), Vector2(6.0, 16.0), rng.randf_range(1.5, 3.0),
+				rng.randf_range(1.4, 2.2) if sea else rng.randf_range(1.0, 1.5), 1.0, 0.4, one)
 	_multimesh(_creature_mesh(Creature.PEIXE), fx, fc, "Cardumes", node, false, fcu)
 
 	# Colunas de bolhas saindo do fundo.
 	if not preview:
 		var bubble_mat := ShaderMaterial.new()
 		bubble_mat.shader = BUBBLE_SHADER
-		for k in 5:
-			var p := _spot_beside(ids, _outside + 2.0, 30.0, 1.0)
+		for k in 16:
+			var p := _spot_beside(ids, _outside + 2.0, 34.0, 1.0)
 			if p == Vector3.INF or p.y > wl - 2.0:
 				continue
 			_add_bubble_column(node, p, wl - p.y, bubble_mat)
@@ -827,6 +843,7 @@ func _build_lily_pads(ids: PackedInt32Array, node: Node3D, s: TrackSection) -> v
 func _add_bubble_column(parent: Node3D, at: Vector3, height: float, material: Material) -> void:
 	var p := GPUParticles3D.new()
 	p.name = "ColunaDeBolhas"
+	p.add_to_group(GraphicsQuality.PARTICLE_GROUP)
 	p.amount = 24
 	p.lifetime = maxf(height / 2.2, 1.0)
 	var pm := ParticleProcessMaterial.new()
