@@ -61,10 +61,11 @@ var karts: Array[KartData] = [
 
 ## Asas-deltas da tela de seleção (abrem nas rampas de asa-delta; só mudam o visual).
 ## Para adicionar uma asa nova, crie um .tres (GliderData) em res://data/asas/ e
-## acrescente-o nesta lista. Os adversários também usam (sorteadas a cada corrida).
+## acrescente-o nesta lista. Os adversários também usam (sorteadas a cada corrida). A
+## primeira é a padrão.
 var gliders: Array[GliderData] = [
-	preload("res://data/asas/asa_rubra.tres"),
 	preload("res://data/asas/asa_ativos.tres"),
+	preload("res://data/asas/asa_rubra.tres"),
 	preload("res://data/asas/bandeirada.tres"),
 	preload("res://data/asas/por_do_sol.tres"),
 ]

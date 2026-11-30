@@ -149,7 +149,7 @@ const GLIDE_LAND_ACCEL := 26.0
 ## Bico para baixo na descida do pouso (rad).
 const GLIDE_LAND_NOSE := -0.16
 ## Asa usada quando o kart não recebeu uma (`glider` vazio).
-const DEFAULT_GLIDER := "res://data/asas/asa_rubra.tres"
+const DEFAULT_GLIDER := "res://data/asas/asa_ativos.tres"
 
 ## Debaixo d'água: fração da gravidade (pulos longos e lentos), da velocidade máxima e
 ## da aceleração.
