@@ -1,6 +1,10 @@
 extends Node3D
 ## Tela inicial: o piloto escolhido no kart parado no grid de largada, câmera girando
 ## em volta, painel quadriculado com logo e botões, e a janela de controles.
+##
+## Modo dev (GameState.dev_mode): o botão "Pista direto" abre a lista das pistas e começa
+## uma corrida avulsa nela na hora, com piloto, kart e asa sorteados (sem passar pelas
+## telas de seleção).
 
 @onready var track: Track = $Pista
 @onready var camera: Camera3D = $Camera
@@ -35,6 +39,8 @@ func _ready() -> void:
 	quit_button.pressed.connect(GameState.quit)
 	if OS.has_feature("web"):
 		quit_button.hide()
+	if GameState.dev_mode:
+		_add_dev_track_button()
 	GameState.music.play(&"menu")
 
 	# Kart com o piloto parado no grid de largada.
@@ -52,6 +58,59 @@ func _ready() -> void:
 	camera.reset_physics_interpolation()
 	play_button.grab_focus()
 	_animate_intro()
+
+
+## Modo dev: botão no canto de cima, à direita (embaixo da versão; a coluna de botões
+## não tem espaço sobrando), que abre a lista de pistas. No teclado/controle: para cima
+## a partir do "Jogar".
+func _add_dev_track_button() -> void:
+	var button := controls_button.duplicate() as Button
+	button.name = "DevTrackButton"
+	button.unique_name_in_owner = false
+	button.text = "Pista direto (dev)"
+	button.set("icon_kind", "track")
+	button.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	button.custom_minimum_size = Vector2(300.0, 56.0)
+	button.size = button.custom_minimum_size
+	button.position = Vector2(-324.0, 48.0)
+	button.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	menu_box.get_parent().add_child(button)
+	button.offset_left = -324.0
+	button.offset_right = -24.0
+	button.offset_top = 48.0
+	button.offset_bottom = 104.0
+	play_button.focus_neighbor_top = play_button.get_path_to(button)
+	button.focus_neighbor_bottom = button.get_path_to(play_button)
+	button.focus_neighbor_left = button.get_path_to(play_button)
+	var popup := PopupMenu.new()
+	popup.name = "DevTrackList"
+	for i in GameState.tracks.size():
+		popup.add_item(GameState.tracks[i].display_name, i)
+	add_child(popup)
+	popup.id_pressed.connect(_dev_quick_race)
+	popup.popup_hide.connect(button.grab_focus)
+	button.pressed.connect(func():
+		var at := button.get_screen_position() + Vector2(0.0, button.size.y + 6.0)
+		popup.popup(Rect2i(Vector2i(at), Vector2i(int(button.size.x), 0)))
+		popup.set_focused_item(clampi(GameState.selected_track_index, 0, GameState.tracks.size() - 1)))
+
+
+## Corrida avulsa direto na pista `i`: o J1 sozinho contra o computador, com piloto,
+## kart e asa sorteados.
+func _dev_quick_race(i: int) -> void:
+	var data: TrackData = GameState.tracks[i]
+	GameState.mode = GameState.Mode.VERSUS
+	GameState.grand_prix = null
+	GameState.cpu_enabled = true
+	GameState.set_players([] as Array[int])
+	var slot: PlayerSlot = GameState.players[0]
+	slot.character_index = randi() % GameState.characters.size()
+	slot.kart_index = randi() % GameState.karts.size()
+	slot.glider_index = randi() % GameState.gliders.size()
+	GameState.selected_track_index = i
+	GameState.laps = data.laps
+	Sfx.play(self, &"go", -10.0)
+	GameState.goto_scene(GameState.SCENE_RACE)
 
 
 func _process(delta: float) -> void:
