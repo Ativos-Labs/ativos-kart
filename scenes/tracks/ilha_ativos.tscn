@@ -5,6 +5,7 @@
 [ext_resource type="Script" uid="uid://djlvhqy6ktt7f" path="res://scripts/track_bridge.gd" id="3_bridge"]
 [ext_resource type="Script" uid="uid://cmctvjjxwx0sn" path="res://scripts/track_ramp.gd" id="4_ramp"]
 [ext_resource type="Script" uid="uid://dga1qtl8l2npd" path="res://scripts/track_section.gd" id="5_section"]
+[ext_resource type="Script" uid="uid://chsvykaf41r0c" path="res://scripts/track_bank.gd" id="6_bank"]
 
 [sub_resource type="Resource" id="Resource_ponte0"]
 script = ExtResource("3_bridge")
@@ -56,6 +57,14 @@ end = 0.85
 ramp = 42.0
 depth = 7.6
 basin = 80.0
+
+[sub_resource type="Resource" id="Resource_curva_inclinada"]
+script = ExtResource("6_bank")
+start = 0.066
+end = 0.09
+angle = 12.0
+ramp = 25.0
+pivot = 0.7
 
 [sub_resource type="Curve3D" id="Curve3D_vale"]
 bake_interval = 2.0
@@ -130,6 +139,7 @@ scenery = 1
 bridges = Array[ExtResource("3_bridge")]([SubResource("Resource_ponte0")])
 ramps = Array[ExtResource("4_ramp")]([SubResource("Resource_rampa0"), SubResource("Resource_rampa1"), SubResource("Resource_rampa2")])
 sections = Array[ExtResource("5_section")]([SubResource("Resource_trecho0"), SubResource("Resource_trecho1")])
+banks = Array[ExtResource("6_bank")]([SubResource("Resource_curva_inclinada")])
 item_rows = PackedFloat32Array(0.116, 0.335, 0.63, 0.795)
 coin_lines = PackedVector3Array(0.041, -5.0, 4.0, 0.083, 5.3, 5.0, 0.147, 0.0, 5.0, 0.2, 1.0, 4.0, 0.32, -4.0, 4.0, 0.37, 3.0, 5.0, 0.45, -3.0, 4.0, 0.6, 2.0, 5.0, 0.69, -4.0, 4.0, 0.77, 3.0, 5.0, 0.82, -3.0, 5.0, 0.87, 1.0, 5.0, 0.925, -4.0, 4.0)
 obstacle_zones = PackedFloat32Array(0.147, 0.665)

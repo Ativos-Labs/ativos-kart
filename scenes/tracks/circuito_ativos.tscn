@@ -4,6 +4,7 @@
 [ext_resource type="Shader" uid="uid://w3dvvi0opuc0" path="res://shaders/sky.gdshader" id="2_sky"]
 [ext_resource type="Script" uid="uid://cmctvjjxwx0sn" path="res://scripts/track_ramp.gd" id="4_ramp"]
 [ext_resource type="Script" uid="uid://dga1qtl8l2npd" path="res://scripts/track_section.gd" id="5_section"]
+[ext_resource type="Script" uid="uid://chsvykaf41r0c" path="res://scripts/track_bank.gd" id="6_bank"]
 
 [sub_resource type="Resource" id="Resource_rampa0"]
 script = ExtResource("4_ramp")
@@ -41,6 +42,14 @@ end = 0.885
 ramp = 45.0
 depth = 7.5
 basin = 70.0
+
+[sub_resource type="Resource" id="Resource_curva_inclinada"]
+script = ExtResource("6_bank")
+start = 0.372
+end = 0.402
+angle = 14.0
+ramp = 25.0
+pivot = 0.7
 
 [sub_resource type="Curve3D" id="Curve3D_vale"]
 bake_interval = 2.0
@@ -113,6 +122,7 @@ adjustment_saturation = 1.1
 script = ExtResource("1_track")
 ramps = Array[ExtResource("4_ramp")]([SubResource("Resource_rampa0"), SubResource("Resource_rampa1")])
 sections = Array[ExtResource("5_section")]([SubResource("Resource_trecho0"), SubResource("Resource_trecho1")])
+banks = Array[ExtResource("6_bank")]([SubResource("Resource_curva_inclinada")])
 item_rows = PackedFloat32Array(0.119, 0.324, 0.51, 0.85)
 coin_lines = PackedVector3Array(0.047, -4.5, 5.0, 0.09, 1.0, 4.0, 0.158, 1.0, 5.0, 0.222, -5.3, 5.0, 0.28, 4.0, 4.0, 0.357, -3.5, 5.0, 0.423, 1.0, 4.0, 0.44, -4.5, 4.0, 0.53, 4.0, 5.0, 0.72, -3.0, 5.0, 0.79, 3.5, 4.0, 0.84, -4.5, 5.0, 0.87, 2.0, 5.0, 0.955, 5.0, 4.0)
 obstacle_zones = PackedFloat32Array()

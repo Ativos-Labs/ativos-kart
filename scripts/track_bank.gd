@@ -33,3 +33,10 @@ extends Resource
 	set(value):
 		side = value
 		emit_changed()
+## Onde a pista gira: 0 = no meio, 1 = na borda de dentro. Mais perto da borda o chão
+## embaixo quase não afunda (bom nas pistas com lago ou mar perto, em que o chão não pode
+## ficar abaixo da água); mais perto do meio a borda de fora sobe menos.
+@export_range(0.0, 1.0, 0.05) var pivot := 0.2:
+	set(value):
+		pivot = value
+		emit_changed()

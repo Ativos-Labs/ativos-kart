@@ -35,8 +35,9 @@ const SOFT_SAND_EDGE := 2.2
 const ICE_ROAD_LIFT := 0.06
 ## Quanto (m) a inclinação das curvas é alisada ao longo da pista.
 const BANK_SMOOTH := 10.0
-## Onde a pista gira nas curvas inclinadas: 0 = no meio, 1 = na borda de dentro.
-const BANK_PIVOT := 0.2
+## Quanto (m) o chão embaixo de uma curva inclinada precisa ficar acima da água para
+## ela continuar no mapa todo (senão fica só nos vales e rios).
+const BANK_WATER_CLEARANCE := 0.3
 ## Folga (m) da água em volta dos vales e rios numa pista com curvas inclinadas.
 const WATER_AREA_MARGIN := 100.0
 ## Largura máxima (m) de cada faixa da pista nas pistas com curvas inclinadas.
@@ -927,6 +928,14 @@ func _apply_banks() -> void:
 	var count := samples.size()
 	bank_angles.resize(count)
 	bank_angles.fill(0.0)
+	# Pivô do giro em cada amostra (TrackBank.pivot): o da curva mais perto, valendo
+	# também um pouco além das transições, onde o alisamento ainda deita a pista.
+	var pivots := PackedFloat32Array()
+	pivots.resize(count)
+	pivots.fill(0.2)
+	var pivot_reach := PackedFloat32Array()
+	pivot_reach.resize(count)
+	pivot_reach.fill(INF)
 	for b in banks:
 		if b == null or b.end <= b.start or b.angle <= 0.0:
 			continue
@@ -953,11 +962,15 @@ func _apply_banks() -> void:
 					f = _ease_bank(1.0 - before / b.ramp)
 				elif after < b.ramp:
 					f = _ease_bank(1.0 - after / b.ramp)
+			var gap := 0.0 if s >= a and s <= e else minf(fposmod(a - s, length), fposmod(s - e, length))
+			if gap < b.ramp + BANK_SMOOTH * 3.0 and gap < pivot_reach[i]:
+				pivot_reach[i] = gap
+				pivots[i] = b.pivot
 			# Somando (com o sinal) os trechos vizinhos emendam: de uma inclinação para a
 			# outra sem voltar a ficar plana nem trocar de lado de repente.
 			bank_angles[i] += full * f
 	_smooth_banks()
-	# Gira em volta de um ponto entre o meio e a borda de dentro (BANK_PIVOT): o meio
+	# Gira em volta de um ponto entre o meio e a borda de dentro (TrackBank.pivot): o meio
 	# sobe só uma parte e a borda de dentro afunda um pouco, com o chão em volta (o
 	# terreno segue `ground_samples`). Girando na borda de dentro o meio subia rápido
 	# demais logo no começo da transição, antes de a pista deitar.
@@ -967,8 +980,8 @@ func _apply_banks() -> void:
 		if ang == 0.0:
 			continue
 		var s := signf(ang)
-		samples[i] += (rights[i] * (cos(ang) - 1.0) + Vector3.UP * sin(ang)) * reach * BANK_PIVOT * s
-		ground_samples[i].y -= reach * (1.0 - BANK_PIVOT) * absf(sin(ang))
+		samples[i] += (rights[i] * (cos(ang) - 1.0) + Vector3.UP * sin(ang)) * reach * pivots[i] * s
+		ground_samples[i].y -= reach * (1.0 - pivots[i]) * absf(sin(ang))
 	_compute_frames()
 	ups.resize(count)
 	for i in count:
@@ -1439,6 +1452,15 @@ func _build_water() -> void:
 func _bank_safe_water_area() -> Rect2:
 	if not has_banks() or sea_distance > 0.0:
 		return Rect2()
+	# Curvas que giram perto da borda de dentro quase não afundam o chão: se nenhuma
+	# chega perto da água, ela fica no mapa todo (os lagos dos trechos submersos).
+	var sunk := false
+	for i in bank_angles.size():
+		if bank_angles[i] != 0.0 and ground_samples[i].y < water_level + BANK_WATER_CLEARANCE:
+			sunk = true
+			break
+	if not sunk:
+		return Rect2()
 	var pts := PackedVector2Array()
 	for path in _valley_paths() + _river_paths():
 		for k in path.curve.point_count:
@@ -1691,8 +1713,16 @@ func _build_bank_decks() -> void:
 			normals.append(r * side)
 		_add_strip(skirt, _offset_rail(side * outer, -0.3), bottom, normals, 0.0, 1.0, false, PackedColorArray(), skip)
 	var deck_mat := StandardMaterial3D.new()
-	deck_mat.albedo_color = Color(0.13, 0.13, 0.17) if city_track else Color(0.5, 0.5, 0.52)
-	deck_mat.roughness = 0.55 if city_track else 0.85
+	if city_track:
+		deck_mat.albedo_color = Color(0.13, 0.13, 0.17)
+		deck_mat.roughness = 0.55
+	elif snow_track:
+		# Acostamento de neve batida, como uma pista de bobsled.
+		deck_mat.albedo_color = Color(0.86, 0.9, 0.96)
+		deck_mat.roughness = 0.9
+	else:
+		deck_mat.albedo_color = Color(0.5, 0.5, 0.52)
+		deck_mat.roughness = 0.85
 	var deck_mi := _add_mesh(deck.to_mesh(deck_mat))
 	deck_mi.name = "LajeInclinada"
 	deck_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
