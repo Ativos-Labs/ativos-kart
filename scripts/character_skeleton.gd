@@ -10,6 +10,15 @@ extends Resource
 @export_group("Ossos")
 ## Coluna, de baixo para cima (respiração e inclinações do corpo).
 @export var body := PackedStringArray(["body_01", "body_02", "body_03", "body_04", "body_05"])
+## Quanto do giro de olhar para a câmera (CharacterRig.look_at_camera) fica em cada osso
+## de `body`, na mesma ordem (somam 1). No Celerino a boca fica no body_03 e os olhos no
+## body_04: o giro todo vai abaixo deles, senão o rosto entorta. Num esqueleto humano a
+## maior parte fica no pescoço e na cabeça.
+@export var look_turn := PackedFloat32Array([0.0, 0.45, 0.55, 0.0, 0.0])
+## Quanto o corpo/cabeça vira no máximo para a câmera (graus); o resto fica com os olhos.
+## Com a câmera atrás do kart, um personagem achatado (o Celerino, uma folha) precisa
+## virar quase tudo para o rosto aparecer.
+@export_range(0.0, 180.0, 1.0) var look_turn_max := 150.0
 ## Quadril (gira junto com a pose sentada). Vazio = sem osso de quadril separado.
 @export var hips := PackedStringArray()
 ## Clavículas (só seguem a pose sentada). Vazio = não tem.

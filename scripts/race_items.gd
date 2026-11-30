@@ -353,6 +353,7 @@ func _use(h: Holder, backward := false, target: Holder = null) -> void:
 		return
 	h.item = RaceItem.NONE
 	_cooldown[kind] = RaceItem.cooldown(kind)
+	var scored := false
 	if h.is_human():
 		if kind == RaceItem.Kind.ANTECIPACAO:
 			h.racer.hud.item_timer(kind, CELER_TIME)
@@ -386,10 +387,45 @@ func _use(h: Holder, backward := false, target: Holder = null) -> void:
 		RaceItem.Kind.TRANSITO:
 			_transito(h)
 		RaceItem.Kind.LIMINAR:
-			attacks.liminar(h)
+			# Pegou alguém (ou algum item): o piloto comemora depois do gesto.
+			scored = attacks.liminar(h) > 0
+	_react_use(h, kind, backward, scored)
 	# Modo dev: item infinito (os de uso imediato não, senão nunca acabariam).
 	if dev_infinite and h.is_human() and not RaceItem.is_auto(kind) and h.is_free():
 		dev_give(h, kind, DEV_REFILL)
+
+
+## O piloto reage ao usar o item: arremessa os de Ataque, joga as armadilhas para trás e
+## faz o gesto dos poderes. `scored`: a Liminar pegou alguma coisa (comemora depois).
+func _react_use(h: Holder, kind: int, backward: bool, scored: bool) -> void:
+	var d := h.kart.driver
+	if d == null or h.kart.is_super():
+		return
+	match kind:
+		RaceItem.Kind.CARIMBO, RaceItem.Kind.IMPUGNACAO:
+			if backward:
+				d.react_toss_back()
+			else:
+				d.react_throw()
+		RaceItem.Kind.INTIMACAO:
+			d.react_throw()
+		RaceItem.Kind.PEC:
+			d.react_throw(true)
+		RaceItem.Kind.PENDENCIA, RaceItem.Kind.FILA:
+			d.react_toss_back()
+		RaceItem.Kind.DESAGIO:
+			d.react_cast(&"gesture_point", &"face_angry", 2, Vector3(-5.0, 0.0, 4.0), true)
+		RaceItem.Kind.JURIDIQUES:
+			d.react_cast(&"gesture_point", &"face_smiling", 1, Vector3(-3.0, 0.0, -3.0), true)
+		RaceItem.Kind.LIMINAR:
+			d.react_cast(&"gesture_jazz_hands", &"face_screaming", 0, Vector3(6.0, 0.0, 0.0), scored)
+		RaceItem.Kind.TRANSITO:
+			d.react_cast(&"gesture_cheer", &"face_happy", 0, Vector3(5.0, 0.0, 0.0))
+			d.set_face(&"face_happy", TRANSITO_TIME)
+		RaceItem.Kind.CORRECAO:
+			d.react_cast(&"gesture_thumbs_up", &"face_happy", 2, Vector3(0.0, 0.0, 4.0))
+		RaceItem.Kind.RPV:
+			d.react_cast(&"gesture_cheer", &"face_happy", 1, Vector3(5.0, 0.0, 0.0))
 
 
 ## Deságio: raio em todos os rivais (rodam e encolhem) e o "deságio −%" no céu. Quem usou
@@ -412,8 +448,6 @@ func _desagio(h: Holder) -> void:
 		var hit: bool = o != h and not o.racer.finished and not o.kart.is_immune()
 		o.racer.hud.flash(Color(1.0, 0.98, 0.8), 0.8 if hit else 0.45)
 		o.racer.camera.shake(0.7 if hit else 0.3)
-	if h.kart.driver:
-		h.kart.driver.set_face(&"face_happy", 1.5)
 
 
 ## Juridiquês: tinta na tela de quem está à frente (o líder que usa acerta todo mundo).
@@ -441,6 +475,9 @@ func _juridiques(h: Holder, only: Holder = null) -> void:
 		effects.ink_mark(o.kart, INK_TIME, layers)
 	if human_hit:
 		Sfx.play(race, &"ink", -4.0)
+	for o in targets:
+		if o.kart.driver:
+			o.kart.driver.set_face(&"face_confused", INK_TIME * 0.5)
 	if h.is_human():
 		Sfx.play(race, &"item_use", -8.0)
 
@@ -464,7 +501,9 @@ func _cessao(h: Holder, victim: Holder = null) -> void:
 	if h.is_human() or target.is_human():
 		Sfx.play(race, &"ghost", -6.0)
 	if target.kart.driver:
-		target.kart.driver.set_face(&"face_confused", 1.6)
+		target.kart.driver.react_stuck(1.6)
+	if h.kart.driver:
+		h.kart.driver.react_scored()
 
 
 ## De quem a Cessão rouba: um rival com item guardado — o mais perto à frente; sem
@@ -633,8 +672,6 @@ func _update_super(h: Holder, delta: float) -> void:
 		var side := k.global_basis.x * (1.0 if d.dot(k.global_basis.x) >= 0.0 else -1.0)
 		o.kart.run_over(side * SUPER_PUSH)
 		flat_hit = true
-		if o.kart.driver:
-			o.kart.driver.set_face(&"face_surprised", 1.4)
 	if flat_hit and h.is_human():
 		Sfx.play(race, &"stamp", -9.0, 1.3)
 
@@ -670,6 +707,8 @@ func _on_knocked(other: Kart, h: Holder) -> void:
 		Sfx.play(race, &"gavel", -3.0)
 	if other.driver:
 		other.driver.set_face(&"face_screaming", 1.4)
+	if h.kart.driver:
+		h.kart.driver.react_scored()
 
 
 ## Correção monetária: três moedas com "%" caem dentro do kart.

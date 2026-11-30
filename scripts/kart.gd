@@ -1295,7 +1295,7 @@ func _handle_walls(fwd: Vector3, delta: float) -> void:
 			_bump_cooldown = 0.25
 			bumped.emit(strength)
 			if driver:
-				driver.react_bump(strength)
+				driver.react_wall(strength)
 		else:
 			speed = move_toward(speed, 0.0, 6.0 * delta)
 		wall_done = true
@@ -1343,10 +1343,11 @@ func _bump_kart(other: Kart, normal: Vector3, fwd: Vector3) -> void:
 	if strength > 0.35:
 		if drifting:
 			_cancel_drift()
+		# Empurrado para a direita (+) ou esquerda (-) do piloto: o corpo vai para o outro lado.
 		if driver:
-			driver.react_bump(strength * 0.6)
+			driver.react_side_bump(signf(push.dot(global_basis.x)), strength)
 		if other.driver:
-			other.driver.react_bump(strength * 0.6)
+			other.driver.react_side_bump(-signf(push.dot(other.global_basis.x)), strength)
 	_kart_bump_cooldown = 0.3
 	other._kart_bump_cooldown = 0.3
 	kart_bumped.emit(other, strength)
@@ -1419,8 +1420,7 @@ func hit_by_obstacle(push: Vector3, slow := 0.35, spin := true) -> bool:
 	var lost := lose_coins(COIN_LOSS)
 	obstacle_hit.emit(lost, not spin)
 	if driver:
-		driver.react_bump(1.0)
-		driver.set_face(&"face_surprised", 1.4)
+		driver.react_hit(1.0 if spin else 0.6)
 	return true
 
 
@@ -1508,8 +1508,7 @@ func zap(duration: float) -> void:
 	_spin_dir = 1.0 if randf() < 0.5 else -1.0
 	shrink(duration)
 	if driver:
-		driver.react_bump(1.0)
-		driver.set_face(&"face_surprised", 1.6)
+		driver.react_hit(1.0)
 
 
 ## Fica pequeno (mais lento e leve) por pelo menos `duration` segundos.
@@ -1542,7 +1541,7 @@ func squash() -> void:
 	boost_time = 0.0
 	squashed.emit()
 	if driver:
-		driver.set_face(&"face_surprised", 1.4)
+		driver.react_hit(0.7)
 
 
 ## Está achatado (atropelado)?
@@ -1575,8 +1574,7 @@ func hold_in_line(duration: float) -> bool:
 	boost_time = 0.0
 	_trick_boost = false
 	if driver:
-		driver.react_bump(0.6)
-		driver.set_face(&"face_confused", duration)
+		driver.react_stuck(duration)
 	return true
 
 

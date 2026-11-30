@@ -703,7 +703,7 @@ func _pec_impact(s: Shot) -> void:
 			if o.kart.hit_by_item(away * 8.0, 0.4, 1.0) and o.kart.driver:
 				o.kart.driver.set_face(&"face_surprised", 1.4)
 	if s.owner.kart.driver and s.owner != t:
-		s.owner.kart.driver.set_face(&"face_happy", 1.5)
+		s.owner.kart.driver.react_scored()
 
 
 ## Calculadora: arco no ar, pousa, escorrega um pouco e apita até estourar.
@@ -784,6 +784,7 @@ func _explode(s: Shot) -> void:
 	(s.node as ImpugnacaoCalculadora).explode()
 	_sound_at(s.pos, &"boom", -1.0, 1.0, 70.0)
 	_shake_near(s.pos, BLAST_RADIUS * 3.0, 0.8)
+	var scored := false
 	for o in items.holders():
 		if o.racer.finished:
 			continue
@@ -797,10 +798,14 @@ func _explode(s: Shot) -> void:
 		var away := d / dist if dist > 0.05 else o.kart.get_forward()
 		var k := 1.0 - dist / BLAST_RADIUS
 		if o.kart.hit_by_item(away * lerpf(4.0, 10.0, k), 0.25, 2.0, BLAST_LIFT * lerpf(0.6, 1.0, k)):
+			if o != s.owner:
+				scored = true
 			if o.kart.driver:
 				o.kart.driver.set_face(&"face_screaming", 1.6)
 			if o.is_human():
 				o.racer.hud.flash(Color(1.0, 0.85, 0.5), 0.5 * k + 0.2)
+	if scored and s.owner.kart.driver:
+		s.owner.kart.driver.react_scored()
 	# As armadilhas em volta também vão pelos ares.
 	for t in _shots:
 		if t.dead or not _is_trap(t):
@@ -896,7 +901,7 @@ func _trap_hit(s: Shot, h: RaceItems.Holder) -> void:
 			if k.driver:
 				k.driver.set_face(&"face_surprised", 1.5)
 			if s.owner != h and s.owner.kart.driver:
-				s.owner.kart.driver.set_face(&"face_happy", 1.2)
+				s.owner.kart.driver.react_scored()
 		return
 	_vanish(s)
 	(s.node as ItemBox).shatter(k.velocity)
@@ -909,7 +914,7 @@ func _trap_hit(s: Shot, h: RaceItems.Holder) -> void:
 	if h.is_human():
 		h.racer.hud.flash(Color(0.75, 0.9, 1.0), 0.35)
 	if s.owner != h and s.owner.kart.driver:
-		s.owner.kart.driver.set_face(&"face_happy", 1.4)
+		s.owner.kart.driver.react_scored()
 
 
 ## A armadilha foi destruída (tiro, explosão, Liminar, kart invencível).
@@ -991,10 +996,8 @@ func _hit_by_stamp(s: Shot, h: RaceItems.Holder) -> void:
 	if not k.hit_by_item(s.dir * 6.0, 0.3, 1.0):
 		return
 	stamp_mark(k)
-	if k.driver:
-		k.driver.set_face(&"face_angry", 1.6)
 	if s.owner != h and s.owner.kart.driver:
-		s.owner.kart.driver.set_face(&"face_happy", 1.2)
+		s.owner.kart.driver.react_scored()
 
 
 func _hit_by_envelope(s: Shot, h: RaceItems.Holder) -> void:
@@ -1004,10 +1007,8 @@ func _hit_by_envelope(s: Shot, h: RaceItems.Holder) -> void:
 	if not k.hit_by_item(s.dir * 5.0, 0.3, 1.0):
 		return
 	pop_text(k, "INTIMADO!", Color("ffd27a"))
-	if k.driver:
-		k.driver.set_face(&"face_surprised", 1.6)
-	if s.owner.kart.driver:
-		s.owner.kart.driver.set_face(&"face_happy", 1.2)
+	if s.owner != h and s.owner.kart.driver:
+		s.owner.kart.driver.react_scored()
 
 
 ## Kart encostado em `pos` (o mais perto dentro de `radius`), menos `skip` e quem já

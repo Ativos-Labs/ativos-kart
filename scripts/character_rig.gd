@@ -144,6 +144,35 @@ var _pose := Vector3.ZERO
 var _pose_hold := 0.0
 var _bounce := 0.0
 var _bounce_vel := 0.0
+## Tranco no tronco (reações): mola pouco amortecida somada à pose de manobra (mesmos
+## eixos de strike_pose). Um empurrão na velocidade faz o corpo chacoalhar e voltar.
+var _kick := Vector3.ZERO
+var _kick_vel := Vector3.ZERO
+## Reação em etapas: [[tempo desde o início (s), Callable], ...] em ordem.
+var _seq: Array = []
+var _seq_t := 0.0
+## Tempo que o piloto ainda está "atordoado" (acabou de ser atingido): não comemora nem
+## arremessa por cima disso.
+var _hurt := 0.0
+## Risada (pulinhos curtos) e o tempo até o próximo pulinho.
+var _laugh := 0.0
+var _laugh_step := 0.0
+## Olhar forçado (olhar para trás ao largar uma armadilha, para a vítima...).
+var _look_at := Vector2.ZERO
+var _look_hold := 0.0
+## Olhar para a câmera (reações sem batida): a câmera mais perto, quanto tempo ainda olha,
+## o peso da virada (0 a 1), o ângulo suavizado (rad, espaço do esqueleto: x = para a
+## esquerda do piloto, y = para cima) e o lado escolhido quando ela está bem atrás.
+var _cam: Camera3D
+var _cam_hold := 0.0
+var _cam_w := 0.0
+var _cam_angle := Vector2.ZERO
+var _cam_side := -1.0
+## Quanto a cabeça inclina para cima/baixo para a câmera (rad); o resto fica com os olhos.
+const LOOK_TILT_MAX := 0.35
+## Rapidez com que as mãos soltam / voltam para o volante (os gestos rápidos das reações
+## soltam mais depressa).
+var _ik_speed := 5.0
 var _glance_timer := 3.0
 var _glance := Vector2.ZERO
 var _time := 0.0
@@ -458,6 +487,14 @@ func _apply_mode() -> void:
 	_look.clear()
 	_body_add.clear()
 	_gesture_arms = 0
+	_seq.clear()
+	_kick = Vector3.ZERO
+	_kick_vel = Vector3.ZERO
+	_hurt = 0.0
+	_laugh = 0.0
+	_look_hold = 0.0
+	_cam_hold = 0.0
+	_cam_w = 0.0
 	_ik_l = 1.0
 	_ik_r = 1.0
 	if mode == Mode.STAND:
@@ -806,7 +843,8 @@ func set_face(face_name: StringName, hold := 0.0) -> void:
 
 
 ## Gesto com os braços (`gesture_*`). `arms`: 0 = os dois, 1 = só o esquerdo, 2 = só o direito.
-func play_gesture(gesture_name: StringName, duration := 1.5, arms := 0) -> void:
+## `snap`: entra e sai depressa (as reações rápidas: arremesso, susto).
+func play_gesture(gesture_name: StringName, duration := 1.5, arms := 0, snap := false) -> void:
 	if skeleton == null:
 		return
 	var mask: StringName = &"arms_fingers"
@@ -814,13 +852,14 @@ func play_gesture(gesture_name: StringName, duration := 1.5, arms := 0) -> void:
 		mask = &"arm_fingers_l"
 	elif arms == 2:
 		mask = &"arm_fingers_r"
-	_fade_group(&"gesture", 10.0)
+	_fade_group(&"gesture", 18.0 if snap else 10.0)
 	var layer := _add_layer(gesture_name, mask, &"gesture")
 	if layer:
 		layer.weight = 0.0
-		layer.fade_speed = 7.0
+		layer.fade_speed = 16.0 if snap else 7.0
 	_gesture_hold = duration
-	_gesture_fade = 5.0
+	_gesture_fade = 8.0 if snap else 5.0
+	_ik_speed = 12.0 if snap else 5.0
 	_gesture_arms = 3 if arms == 0 else arms
 
 
@@ -915,11 +954,6 @@ func strike_pose(pose: Vector3, hold: float) -> void:
 	_pose_hold = hold
 
 
-func react_bump(strength := 0.5) -> void:
-	set_face(&"face_surprised", 0.8)
-	bounce(0.8 + strength)
-
-
 func react_drift(level: int) -> void:
 	if level >= 2:
 		set_face(&"face_angry", 0.0)
@@ -931,8 +965,231 @@ func react_drift_end() -> void:
 
 
 func celebrate() -> void:
+	_seq.clear()
 	set_face(&"face_happy", 0.0)
 	play_gesture(&"gesture_cheer", 2.6)
+
+
+# --- API: reações a itens e batidas (modo piloto) -------------------------------------------
+
+## Arremessou um item para a frente: puxa o braço direito para trás com o tronco torcido e
+## lança, jogando o corpo para a frente. `heavy` (a Constituição): ergue com os dois braços.
+func react_throw(heavy := false) -> void:
+	if skeleton == null or _hurt > 0.0:
+		return
+	_laugh = 0.0
+	look_at_camera(1.1 if heavy else 0.9)
+	if heavy:
+		set_face(&"face_angry", 0.8)
+		_run([
+			[0.0, func():
+				play_gesture(&"gesture_cheer", 0.5, 0, true)
+				_kick_vel += Vector3(5.0, 0.0, 0.0)],
+			[0.32, func():
+				play_gesture(&"gesture_point", 0.4, 0, true)
+				_kick_vel += Vector3(-10.0, 0.0, 0.0)
+				bounce(0.6)],
+			[0.7, func(): set_face(&"face_happy", 0.8)],
+		])
+		return
+	set_face(&"face_angry", 0.6)
+	_run([
+		[0.0, func():
+			play_gesture(&"gesture_cheer", 0.25, 2, true)
+			_kick_vel += Vector3(3.0, 0.0, -6.0)],
+		[0.18, func():
+			play_gesture(&"gesture_point", 0.35, 2, true)
+			_kick_vel += Vector3(-7.0, 1.5, 10.0)
+			bounce(0.3)],
+		[0.5, func(): set_face(&"face_smiling", 0.6)],
+	])
+
+
+## Largou um item para trás (armadilha, carimbo ou calculadora para trás): olha por cima
+## do ombro e joga com a mão direita.
+func react_toss_back() -> void:
+	if skeleton == null or _hurt > 0.0:
+		return
+	_laugh = 0.0
+	set_face(&"face_smiling", 1.0)
+	look_at_camera(1.0)
+	strike_pose(Vector3(0.15, 0.0, -0.6), 0.55)
+	_run([
+		[0.0, func(): play_gesture(&"gesture_point", 0.2, 2, true)],
+		[0.16, func():
+			play_gesture(&"gesture_cheer", 0.4, 2, true)
+			_kick_vel += Vector3(2.0, 0.0, -5.0)
+			bounce(0.25)],
+	])
+
+
+## Usou um poder sem arremesso (raio, onda, tinta...): o gesto dele com um tranco.
+## `arms` como em play_gesture; `push` = tranco no tronco (eixos de strike_pose). Com
+## `gloat`, comemora logo depois (o poder pega os rivais na hora).
+func react_cast(gesture_name: StringName, face := &"face_happy", arms := 0, push := Vector3(4.0, 0.0, 0.0), gloat := false) -> void:
+	if skeleton == null or _hurt > 0.0:
+		return
+	_seq.clear()
+	if gloat:
+		_run([[0.75, _gloat]])
+	_laugh = 0.0
+	look_at_camera(1.0)
+	set_face(face, 1.0)
+	play_gesture(gesture_name, 0.7, arms, true)
+	_kick_vel += push
+	bounce(0.4)
+
+
+## Atingido (item ou obstáculo): grita, chacoalha e se debate; numa pancada forte,
+## depois do susto ainda sacode os punhos.
+func react_hit(strength := 1.0) -> void:
+	if skeleton == null:
+		return
+	strength = clampf(strength, 0.0, 1.0)
+	_hurt = 1.2
+	_laugh = 0.0
+	_cam_hold = 0.0
+	_seq.clear()
+	strike_pose(Vector3.ZERO, 0.0)
+	var side := 1.0 if randf() < 0.5 else -1.0
+	set_face(&"face_screaming" if strength > 0.7 and randf() < 0.5 else &"face_surprised", 1.3)
+	bounce(1.0 + strength)
+	_kick_vel += Vector3(7.0, 8.0 * side, 6.0 * side) * lerpf(0.5, 1.0, strength)
+	play_gesture(&"gesture_jazz_hands" if randf() < 0.5 else &"gesture_hands_on_cheeks", 0.9, 0, true)
+	look_toward(Vector2(randf_range(-0.6, 0.6), 0.45), 0.9)
+	if strength >= 0.6 and randf() < 0.65:
+		_run([
+			[1.05, func():
+				set_face(&"face_angry", 1.1)
+				play_gesture(&"gesture_angry_fists", 0.8, 0, true)
+				_kick_vel += Vector3(-4.0, 0.0, 0.0)
+				bounce(0.5)],
+		])
+
+
+## Um item seu acertou alguém: comemora (aponta e ri, ergue o braço ou faz joinha).
+func react_scored() -> void:
+	if skeleton == null or _hurt > 0.0:
+		return
+	_run([[0.12, _gloat]])
+
+
+func _gloat() -> void:
+	if _hurt > 0.0:
+		return
+	look_at_camera(1.3)
+	match randi() % 3:
+		0:
+			# Aponta e ri.
+			set_face(&"face_happy", 1.3)
+			play_gesture(&"gesture_point", 1.0, 2, true)
+			_laugh = 0.9
+			_laugh_step = 0.0
+			_kick_vel += Vector3(4.0, 0.0, 0.0)
+		1:
+			set_face(&"face_happy", 1.2)
+			play_gesture(&"gesture_cheer", 0.9, 1 if randf() < 0.5 else 2, true)
+			bounce(0.9)
+			_kick_vel += Vector3(3.0, 0.0, 0.0)
+		_:
+			set_face(&"face_smiling", 1.3)
+			play_gesture(&"gesture_thumbs_up", 1.0, 2, true)
+			_kick_vel += Vector3(0.0, 0.0, 5.0 if randf() < 0.5 else -5.0)
+			bounce(0.5)
+
+
+## Bateu de frente num muro: o tronco vai para a frente e volta; numa batida forte, fica
+## bravo (sacode os punhos ou põe as mãos no rosto).
+func react_wall(strength: float) -> void:
+	if skeleton == null:
+		return
+	strength = clampf(strength, 0.0, 1.0)
+	_cam_hold = 0.0
+	bounce(0.6 + strength)
+	_kick_vel += Vector3(-3.0 - 10.0 * strength, randf_range(-2.0, 2.0), randf_range(-2.0, 2.0))
+	if _hurt > 0.0:
+		return
+	set_face(&"face_surprised", 0.6)
+	if strength > 0.45:
+		var fists := randf() < 0.6
+		_run([
+			[0.35, func():
+				set_face(&"face_angry" if fists else &"face_confused", 1.0)
+				play_gesture(&"gesture_angry_fists" if fists else &"gesture_hands_on_cheeks", 0.75, 0, true)
+				bounce(0.4)],
+		])
+
+
+## Trombou de lado com outro kart: o corpo é jogado para o lado oposto ao empurrão.
+## `side` = +1 empurrado para a direita do piloto, -1 para a esquerda. Numa trombada forte,
+## às vezes olha para o outro e sacode o punho.
+func react_side_bump(side: float, strength: float) -> void:
+	if skeleton == null:
+		return
+	strength = clampf(strength, 0.0, 1.0)
+	_cam_hold = 0.0
+	bounce(0.5 + strength)
+	_kick_vel += Vector3(1.0, 9.0 * side, 3.0 * side) * lerpf(0.4, 1.0, strength)
+	if _hurt > 0.0:
+		return
+	set_face(&"face_surprised", 0.6)
+	if strength > 0.6 and randf() < 0.5:
+		# O outro ficou do lado de onde veio o empurrão.
+		var arm := 1 if side > 0.0 else 2
+		_run([
+			[0.3, func():
+				set_face(&"face_angry", 1.0)
+				look_toward(Vector2(0.8 * side, 0.0), 0.9)
+				play_gesture(&"gesture_angry_fists", 0.8, arm, true)],
+		])
+
+
+## Parado esperando (a fila do tribunal): dá de ombros, confuso.
+func react_stuck(duration: float) -> void:
+	if skeleton == null:
+		return
+	_seq.clear()
+	_laugh = 0.0
+	set_face(&"face_confused", duration)
+	look_at_camera(minf(duration, 2.2))
+	bounce(0.8)
+	_kick_vel += Vector3(3.0, 0.0, 0.0)
+	_run([[0.3, func(): play_gesture(&"gesture_shrug", minf(duration - 0.3, 1.6), 0, true)]])
+
+
+## Vira o corpo/cabeça e os olhos para a câmera de corrida mais perto por `hold` segundos
+## (as reações que não são batida: arremesso, comemoração, poderes, fila).
+func look_at_camera(hold: float) -> void:
+	if mode != Mode.DRIVE or not is_inside_tree():
+		return
+	var best: Camera3D = null
+	var best_d := INF
+	for node in get_tree().get_nodes_in_group(&"race_camera"):
+		var cam := node as Camera3D
+		if cam == null or not cam.is_inside_tree():
+			continue
+		var d := cam.global_position.distance_squared_to(global_position)
+		if d < best_d:
+			best_d = d
+			best = cam
+	if best == null:
+		return
+	if best != _cam or _cam_w <= 0.0:
+		_cam_side = -1.0
+	_cam = best
+	_cam_hold = hold
+
+
+## Olha para `dir` (x: + = esquerda, y: + = para cima, de -1 a 1) por `hold` segundos.
+func look_toward(dir: Vector2, hold: float) -> void:
+	_look_at = dir.clampf(-1.0, 1.0)
+	_look_hold = hold
+
+
+## Começa uma reação em etapas (troca a que estava em andamento).
+func _run(steps: Array) -> void:
+	_seq = steps
+	_seq_t = 0.0
 
 
 # --- Atualização ---------------------------------------------------------------------------
@@ -989,6 +1246,8 @@ func _process(delta: float) -> void:
 			_pose_legs()
 		if has_foot_targets and not _bike:
 			_pose_legs_to_targets()
+		# Antes dos braços: as mãos voltam para o volante a partir dos ombros já virados.
+		_pose_look_camera(delta)
 		_pose_arms(delta)
 		if not fit:
 			_update_bounce(delta)
@@ -1035,6 +1294,20 @@ func _update_timers(delta: float) -> void:
 			_fade_group(&"gesture", _gesture_fade)
 			_gesture_arms = 0
 			_end_pick_extras()
+	if not _seq.is_empty():
+		_seq_t += delta
+		while not _seq.is_empty() and _seq_t >= float(_seq[0][0]):
+			(_seq.pop_front()[1] as Callable).call()
+	_hurt = maxf(_hurt - delta, 0.0)
+	_look_hold = maxf(_look_hold - delta, 0.0)
+	_cam_hold = maxf(_cam_hold - delta, 0.0)
+	if _laugh > 0.0:
+		_laugh -= delta
+		_laugh_step -= delta
+		if _laugh_step <= 0.0:
+			_laugh_step = 0.14
+			bounce(0.3)
+			_kick_vel.x += 1.5
 	_glance_timer -= delta
 	if _glance_timer <= 0.0:
 		_glance_timer = randf_range(1.5, 4.0)
@@ -1045,20 +1318,30 @@ func _update_manual_layers() -> void:
 	var look := Vector2(_glance.x, _glance.y)
 	if mode == Mode.DRIVE:
 		look = Vector2(_steer_s * 0.9 + _drift_s * 0.3, -0.1)
+	if _look_hold > 0.0:
+		look = _look_at
+	if _cam_w > 0.0:
+		# Os olhos fazem o que o corpo não alcança.
+		var turned := clampf(_cam_angle.x, -_look_turn_max(), _look_turn_max())
+		var tilted := clampf(_cam_angle.y, -LOOK_TILT_MAX, LOOK_TILT_MAX)
+		var rest := Vector2((_cam_angle.x - turned) / 0.5, (_cam_angle.y - tilted) / 0.4 + 0.15)
+		look = look.lerp(rest.clampf(-1.0, 1.0), _cam_w)
 	_set_weight(_look, &"eyes_look_left", maxf(look.x, 0.0))
 	_set_weight(_look, &"eyes_look_right", maxf(-look.x, 0.0))
 	_set_weight(_look, &"eyes_look_up", maxf(look.y, 0.0))
 	_set_weight(_look, &"eyes_look_down", maxf(-look.y, 0.0))
 	if mode != Mode.DRIVE:
 		return
-	# A pose de manobra soma por cima (e tira a curvada para a frente ao ir para trás).
-	var bend := _steer_s * 0.55 + _drift_s * 0.35 + _pose.y
-	var twist := _drift_s * 0.35 + _pose.z
-	var back := maxf(_pose.x, 0.0)
+	# A pose de manobra e o tranco das reações somam por cima (e tiram a curvada para a
+	# frente ao ir para trás).
+	var pose := _pose + _kick
+	var bend := _steer_s * 0.55 + _drift_s * 0.35 + pose.y
+	var twist := _drift_s * 0.35 + pose.z
+	var back := clampf(pose.x, 0.0, 1.0)
 	# A inclinação para alcançar o volante entra aqui (coluna) ou no quadril (_fit_seat).
 	var reach := 0.0 if _fitting() else _reach_lean
 	_set_weight(_body_add, &"body_lean_forward", skeleton_data.lean_forward * (1.0 - _boost_lean) * (1.0 - back)
-			+ maxf(-_pose.x, 0.0) + reach * (1.0 - back))
+			+ maxf(-pose.x, 0.0) + reach * (1.0 - back))
 	_set_weight(_body_add, &"body_lean_back", _boost_lean * 0.7 + back)
 	_set_weight(_body_add, &"body_bend_left", maxf(bend, 0.0))
 	_set_weight(_body_add, &"body_bend_right", maxf(-bend, 0.0))
@@ -1101,6 +1384,9 @@ func _update_bounce(delta: float) -> void:
 		var dt := minf(remaining, 1.0 / 60.0)
 		_bounce_vel += (-_bounce * 90.0 - _bounce_vel * 9.0) * dt
 		_bounce += _bounce_vel * dt
+		# Pouco amortecida: chacoalha uma ou duas vezes antes de parar.
+		_kick_vel += (-_kick * 160.0 - _kick_vel * 7.0) * dt
+		_kick += _kick_vel * dt
 		remaining -= dt
 	var slide := 0.0 if _fitting() else _reach_slide
 	model.position = _model_base + Vector3(0.0, _bounce * 0.05, slide) * _model_scale
@@ -1250,6 +1536,49 @@ func _leg_ik(parent_g: Transform3D, upleg: int, leg: int, foot: int, ankle: Vect
 	_aim_in(foot, leg_g.basis.orthonormalized(), foot_dir)
 
 
+func _look_turn_max() -> float:
+	return deg_to_rad(skeleton_data.look_turn_max)
+
+
+## Vira a coluna/cabeça para a câmera (look_at_camera), repartindo o giro entre os ossos
+## do corpo conforme CharacterSkeleton.look_turn.
+func _pose_look_camera(delta: float) -> void:
+	var active := _cam_hold > 0.0 and is_instance_valid(_cam) and _cam.is_inside_tree()
+	_cam_w = move_toward(_cam_w, 1.0 if active else 0.0, delta * (5.0 if active else 3.0))
+	if _cam_w <= 0.0:
+		return
+	var body := skeleton_data.body
+	var shares := skeleton_data.look_turn
+	var top: int = _bone.get(StringName(body[body.size() - 1]), -1) if not body.is_empty() else -1
+	if active and top >= 0:
+		var head := _global(top).origin
+		var d := skeleton.global_transform.affine_inverse() * _cam.global_position - head
+		var yaw := atan2(d.x, d.z)
+		# Câmera quase bem atrás: continua virando para o mesmo lado (sem trocar de ombro).
+		if absf(yaw) > 2.6:
+			yaw = absf(yaw) * _cam_side
+		elif absf(yaw) > 0.2:
+			_cam_side = signf(yaw)
+		var pitch := atan2(d.y, Vector2(d.x, d.z).length())
+		var target := Vector2(yaw, pitch)
+		if _cam_w < 0.05:
+			_cam_angle = target
+		_cam_angle = _cam_angle.lerp(target, 1.0 - exp(-8.0 * delta))
+	var turn := clampf(_cam_angle.x, -_look_turn_max(), _look_turn_max()) * _cam_w
+	var tilt := clampf(_cam_angle.y, -LOOK_TILT_MAX, LOOK_TILT_MAX) * _cam_w
+	var done := 0.0
+	for k in mini(body.size(), shares.size()):
+		var share := shares[k]
+		var b: int = _bone.get(StringName(body[k]), -1)
+		if share <= 0.0 or b < 0:
+			continue
+		done += turn * share
+		# Gira em volta do "para cima" e depois inclina em volta do lado já virado (para
+		# cima = o rosto, +Z, sobe: giro negativo em X).
+		var side_axis := Basis(Vector3.UP, done) * Vector3.RIGHT
+		_rotate_global(b, Basis(side_axis, -tilt * share) * Basis(Vector3.UP, turn * share))
+
+
 ## Gira um osso no espaço do esqueleto (por cima da rotação que ele já tem).
 func _rotate_global(i: int, rotation_basis: Basis) -> void:
 	var parent_basis := Basis.IDENTITY
@@ -1311,8 +1640,8 @@ func _pose_legs() -> void:
 func _pose_arms(delta: float) -> void:
 	var want_l := 0.0 if (_gesture_arms == 1 or _gesture_arms == 3) else 1.0
 	var want_r := 0.0 if (_gesture_arms == 2 or _gesture_arms == 3) else 1.0
-	_ik_l = move_toward(_ik_l, want_l, delta * 5.0)
-	_ik_r = move_toward(_ik_r, want_r, delta * 5.0)
+	_ik_l = move_toward(_ik_l, want_l, delta * _ik_speed)
+	_ik_r = move_toward(_ik_r, want_r, delta * _ik_speed)
 	if not has_hand_targets:
 		return
 	var to_skel := _parent_to_skeleton()
