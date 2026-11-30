@@ -16,9 +16,9 @@ vec3 plank_color(vec2 p, float lod, float aa, inout vec2 slope, inout float roug
 	float h = hash12(id);
 	float h2 = hash12(id + 11.3);
 	// Madeira de praia: castanho quente, umas mais claras (sol) e outras mais escuras.
-	vec3 dark = vec3(0.44, 0.26, 0.14);
-	vec3 mid = vec3(0.62, 0.4, 0.23);
-	vec3 light = vec3(0.76, 0.56, 0.36);
+	vec3 dark = vec3(0.168, 0.098, 0.052);
+	vec3 mid = vec3(0.238, 0.147, 0.084);
+	vec3 light = vec3(0.301, 0.21, 0.133);
 	vec3 col = mix(dark, mid, smoothstep(0.0, 0.6, h));
 	col = mix(col, light, smoothstep(0.65, 1.0, h) * 0.8);
 	// Veios ao comprido da tábua (atravessando a pista).

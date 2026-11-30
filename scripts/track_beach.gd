@@ -60,9 +60,9 @@ func _mat(key: String) -> Material:
 		"rope":
 			m = TrackScenery.color_material(Color(0.8, 0.67, 0.45), 0.95)
 		"wood":
-			m = TrackScenery.color_material(Color(0.56, 0.37, 0.22), 0.88)
+			m = TrackScenery.color_material(Color(0.267, 0.176, 0.105), 0.88)
 		"wood_dark":
-			m = TrackScenery.color_material(Color(0.34, 0.22, 0.13), 0.9)
+			m = TrackScenery.color_material(Color(0.162, 0.105, 0.062), 0.9)
 		"bamboo":
 			m = TrackScenery.color_material(Color(0.8, 0.68, 0.38), 0.6)
 		"tint":
@@ -392,7 +392,7 @@ func build_fences() -> void:
 	], _mat("tint"))
 	_multimesh(post_mesh, posts, [] as Array[Color], "Postes", node)
 	var tall_mesh := parts_mesh([
-		[TrackProps._cyl(0.09, 0.11, 2.6, 8), Transform3D(Basis(), Vector3(0, 1.3, 0)), Color(0.55, 0.37, 0.22)],
+		[TrackProps._cyl(0.09, 0.11, 2.6, 8), Transform3D(Basis(), Vector3(0, 1.3, 0)), Color(0.262, 0.176, 0.105)],
 		[TrackProps._cyl(0.13, 0.13, 0.3, 8), Transform3D(Basis(), Vector3(0, 2.45, 0)), Color(0.95, 0.18, 0.15)],
 	], _mat("tint"))
 	_multimesh(tall_mesh, tall, [] as Array[Color], "PostesDasBoias", node)
@@ -575,8 +575,8 @@ func build_landmarks(p_reserved: Array[Vector3], preview: bool) -> void:
 ## placa da Ativos, meia parede, quatro esteios e telhado de sapê; vasos de flores na
 ## frente. Superfícies: madeira e flores (cor de vértice) e o sapê.
 func _kiosk_mesh() -> ArrayMesh:
-	var wood := Color(0.56, 0.37, 0.22)
-	var dark := Color(0.36, 0.23, 0.14)
+	var wood := Color(0.267, 0.176, 0.105)
+	var dark := Color(0.171, 0.109, 0.066)
 	var light := Color(0.76, 0.58, 0.38)
 	var parts := []
 	parts.append([TrackProps._box(Vector3(5.2, 0.25, 5.2)), Transform3D(Basis(), Vector3(0, 0.55, 0)), light])
@@ -692,7 +692,7 @@ func _build_village() -> void:
 ## com franja (frente: as duas cores; sombra larga).
 func _big_umbrella_mesh(a: Color, b: Color) -> ArrayMesh:
 	var mesh := parts_mesh([
-		[TrackProps._cyl(0.07, 0.09, 3.4, 8), Transform3D(Basis(), Vector3(0, 1.7, 0)), Color(0.55, 0.37, 0.22)],
+		[TrackProps._cyl(0.07, 0.09, 3.4, 8), Transform3D(Basis(), Vector3(0, 1.7, 0)), Color(0.262, 0.176, 0.105)],
 		[TrackProps._sphere(0.12, 8), Transform3D(Basis(), Vector3(0, 3.75, 0)), Color(0.97, 0.97, 0.97)],
 	], _mat("tint"))
 	var md := Track.MeshData.new()
@@ -733,7 +733,7 @@ func _big_umbrella_mesh(a: Color, b: Color) -> ArrayMesh:
 
 ## Espreguiçadeira de madeira com almofada (cor da instância).
 func _lounger_mesh() -> ArrayMesh:
-	var wood := TrackScenery.color_material(Color(0.62, 0.42, 0.25), 0.8)
+	var wood := TrackScenery.color_material(Color(0.295, 0.2, 0.119), 0.8)
 	var cushion := StandardMaterial3D.new()
 	cushion.vertex_color_use_as_albedo = true
 	cushion.vertex_color_is_srgb = true
@@ -757,8 +757,8 @@ func _lounger_mesh() -> ArrayMesh:
 ## e janelas, telhado de sapê e uma passarelinha até o píer. `top` = altura da plataforma
 ## acima da base da malha (que fica no fundo); `bridge` = comprimento da passarelinha.
 func _stilt_hut_mesh(top: float, bridge: float) -> ArrayMesh:
-	var wood := Color(0.56, 0.37, 0.22)
-	var dark := Color(0.34, 0.22, 0.13)
+	var wood := Color(0.267, 0.176, 0.105)
+	var dark := Color(0.162, 0.105, 0.062)
 	var light := Color(0.74, 0.56, 0.36)
 	var parts := []
 	for x: float in [-2.6, 0.0, 2.6]:

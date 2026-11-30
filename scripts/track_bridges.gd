@@ -128,9 +128,9 @@ func _mat(key: String) -> Material:
 		"cable":
 			m = TrackScenery.color_material(Color(0.93, 0.93, 0.96), 0.3, 0.5)
 		"wood":
-			m = TrackScenery.color_material(Color(0.55, 0.36, 0.21), 0.88)
+			m = TrackScenery.color_material(Color(0.262, 0.171, 0.1), 0.88)
 		"wood_dark":
-			m = TrackScenery.color_material(Color(0.33, 0.22, 0.14), 0.9)
+			m = TrackScenery.color_material(Color(0.157, 0.105, 0.066), 0.9)
 		"lantern":
 			var l := TrackScenery.color_material(Color(1.0, 0.86, 0.5), 0.3)
 			l.emission_enabled = true
