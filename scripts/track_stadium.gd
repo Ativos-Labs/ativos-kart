@@ -45,9 +45,55 @@ const COLUMN_SPACING := 18.0
 const PANEL_LEN := 8.0
 const FASCIA_LEN := 16.0
 const CHUNK := 120.0
-## Celerino gigante (o modelo tem 2 m) e intervalo entre os gestos (s).
-const MASCOT_SCALE := 6.5
-const MASCOT_GESTURE_EVERY := 11.0
+## Celerino gigante (o modelo tem 2 m: uns 40 m, bem acima da cobertura, mas ainda cabendo
+## na tela do kart do trecho mais perto) e intervalo entre os gestos (s).
+const MASCOT_SCALE := 20.0
+## Pedestal, letreiros e refletores crescem junto (medidas pensadas para a escala 6,5).
+const MASCOT_BASE := MASCOT_SCALE / 6.5
+## Giro (graus) a partir do meio do estádio, para a direita dele: de frente para a reta
+## mais perto, por onde os karts passam vindo na direção dele.
+const MASCOT_TURN := 35.0
+## Pausa (s) entre um gesto e o próximo: ele não fica parado quase nunca (numa volta
+## o piloto passa poucos segundos olhando para ele).
+const MASCOT_GESTURE_GAP := Vector2(0.3, 1.0)
+## Gestos sorteados um atrás do outro: [gesto, rosto, braços (0 = os dois, 1 = o
+## esquerdo, 2 = o direito), duração (s)]. Gesto vazio = o gesto de escolha dele (o
+## corpo inteiro, CharacterData.pick_gesture).
+const MASCOT_EMOTES := [
+	[&"", &"", 0, 0.0],
+	[&"gesture_wave", &"face_happy", 2, 2.2],
+	[&"gesture_wave", &"face_smiling", 1, 2.2],
+	[&"gesture_cheer", &"face_happy", 0, 1.8],
+	[&"gesture_cheer", &"face_screaming", 2, 1.6],
+	[&"gesture_jazz_hands", &"face_surprised", 0, 1.8],
+	[&"gesture_thumbs_up", &"face_smiling", 2, 1.8],
+	[&"gesture_point", &"face_happy", 2, 1.6],
+	[&"gesture_hands_on_cheeks", &"face_surprised", 0, 1.6],
+	[&"gesture_shrug", &"face_confused", 0, 1.5],
+]
+## Holofotes em volta do pedestal (de noite): quantos, a que distância do meio (× a escala
+## do pedestal) e as cores (em ordem: vizinhos de cores diferentes, para os fachos se
+## misturarem onde cruzam). Os fachos são só efeito (o shader os faz balançar); quem
+## ilumina o Celerino de verdade são três luzes, vermelha, verde e azul, de lados
+## diferentes: juntas dão branco (ele continua claro), mas cada lado do corpo puxa para a
+## cor da luz que bate mais nele (cada luz pesa, mais ainda na web).
+const MASCOT_FLOODS := 8
+const MASCOT_FLOOD_RADIUS := 9.0
+const MASCOT_FLOOD_COLORS: Array[Color] = [Color(1.0, 0.1, 0.25), Color(0.1, 1.0, 0.3), Color(0.2, 0.35, 1.0),
+		Color(1.0, 0.15, 0.9), Color(0.1, 0.95, 1.0), Color(1.0, 0.85, 0.1)]
+## Para onde cada facho mira, em ordem: altura (fração da altura do Celerino, acima do
+## pedestal; acima de 1 passa da cabeça e segue para o céu) e desvio para o lado (fração
+## da largura do pedestal). Cada um numa altura, para não cruzarem todos no mesmo ponto.
+const MASCOT_BEAM_AIMS: Array[Vector2] = [Vector2(0.25, 0.1), Vector2(0.95, -0.15), Vector2(0.55, 0.2),
+		Vector2(1.4, -0.05), Vector2(0.15, -0.2), Vector2(0.75, 0.15), Vector2(1.15, 0.05), Vector2(0.4, -0.1)]
+## Luzes de verdade: vermelha (frente, à esquerda dele), verde (frente) e azul (frente, à
+## direita dele).
+const MASCOT_KEY_COLORS: Array[Color] = [Color(1.0, 0.12, 0.2), Color(0.15, 1.0, 0.35), Color(0.2, 0.4, 1.0)]
+## Facho: brilho (aditivo; fraco, para o Celerino aparecer através dele), rapidez e
+## quanto ele balança (rad) em volta do ponto para onde aponta.
+const MASCOT_BEAM_INTENSITY := 0.2
+const MASCOT_BEAM_SPEED := 0.7
+const MASCOT_BEAM_SWAY := 0.14
 
 const CONCRETE := Color(0.74, 0.75, 0.78)
 const CONCRETE_DARK := Color(0.3, 0.31, 0.38)
@@ -928,39 +974,33 @@ func _build_mascot(parent: Node3D, preview: bool) -> void:
 	if best == Vector2.INF or best_d < 22.0:
 		return
 	var ground := terrain.height_at(best.x, best.y) - 0.05
-	var start := track.get_point_at(0.0)
-	var face := Vector2(start.x, start.z) - best
-	var b := TrackScenery._panel_basis(Vector3(face.x, 0.0, face.y))
+	# Olha para o meio do estádio: a pista dá a volta no gramado, então de quase todo o
+	# anel (e da curva do outro lado, de frente) ele aparece de frente, e não de lado.
+	var face := track.stadium_center - best
+	if face.length_squared() < 1.0:
+		var start := track.get_point_at(0.0)
+		face = Vector2(start.x, start.z) - best
+	# Girar no sentido horário visto de cima = para a direita dele.
+	var b := TrackScenery._panel_basis(Vector3(face.x, 0.0, face.y).rotated(Vector3.UP, -deg_to_rad(MASCOT_TURN)))
 	var statue := _node("CelerinoGigante", parent)
 	statue.transform = Transform3D(b, Vector3(best.x, ground, best.y))
-	var plinth_h := 2.6
+	var k := MASCOT_BASE
+	var plinth_h := 2.6 * k
 	var parts := [
-		[TrackProps._box(Vector3(11.0, plinth_h, 11.0)), Transform3D(Basis(), Vector3(0, plinth_h * 0.5, 0)), TrackScenery.BRAND_BLUE],
-		[TrackProps._box(Vector3(11.6, 0.35, 11.6)), Transform3D(Basis(), Vector3(0, plinth_h + 0.17, 0)), TrackScenery.YELLOW],
-		[TrackProps._box(Vector3(12.4, 0.5, 12.4)), Transform3D(Basis(), Vector3(0, 0.25, 0)), _concrete],
+		[TrackProps._box(Vector3(11.0, 2.6, 11.0) * k), Transform3D(Basis(), Vector3(0, plinth_h * 0.5, 0)), TrackScenery.BRAND_BLUE],
+		[TrackProps._box(Vector3(11.6, 0.35, 11.6) * k), Transform3D(Basis(), Vector3(0, plinth_h + 0.17 * k, 0)), TrackScenery.YELLOW],
+		[TrackProps._box(Vector3(12.4, 0.5, 12.4) * k), Transform3D(Basis(), Vector3(0, 0.25 * k, 0)), _concrete],
 	]
 	statue.add_child(_mi(TrackBeach.parts_mesh(parts, _mat("tint"))))
-	var name_front := _label("CELERINO", 1.9, TrackScenery.YELLOW, Color(0, 0, 0, 0))
-	name_front.position = Vector3(0, plinth_h * 0.5, 5.53)
+	var name_front := _label("CELERINO", 1.9 * k, TrackScenery.YELLOW, Color(0, 0, 0, 0))
+	name_front.position = Vector3(0, plinth_h * 0.5, 5.5 * k + 0.03)
 	statue.add_child(name_front)
-	var name_back := _label("CELERINO", 1.9, TrackScenery.YELLOW, Color(0, 0, 0, 0))
-	name_back.transform = Transform3D(Basis(Vector3.UP, PI), Vector3(0, plinth_h * 0.5, -5.53))
+	var name_back := _label("CELERINO", 1.9 * k, TrackScenery.YELLOW, Color(0, 0, 0, 0))
+	name_back.transform = Transform3D(Basis(Vector3.UP, PI), Vector3(0, plinth_h * 0.5, -5.5 * k - 0.03))
 	statue.add_child(name_back)
-	reserved.append(Vector3(best.x, best.y, 12.0))
+	reserved.append(Vector3(best.x, best.y, 12.0 * k))
 	if _night:
-		# Dois refletores coloridos na frente do pedestal, apontados para ele.
-		for side: float in [-1.0, 1.0]:
-			var spot := SpotLight3D.new()
-			spot.name = "Refletor"
-			var at := Vector3(side * 6.5, 0.6, 9.0)
-			var target := Vector3(0.0, plinth_h + MASCOT_SCALE * 1.0, 0.0)
-			spot.transform = Transform3D(Basis.looking_at(target - at, Vector3.UP), at)
-			spot.light_color = TrackCity.MAGENTA if side < 0.0 else TrackCity.CYAN
-			spot.light_energy = 9.0
-			spot.spot_range = 34.0
-			spot.spot_angle = 26.0
-			spot.shadow_enabled = false
-			statue.add_child(spot)
+		_build_mascot_floods(statue, plinth_h)
 	# No editor fica só o pedestal (o CharacterRig não roda no editor).
 	if preview:
 		return
@@ -971,14 +1011,114 @@ func _build_mascot(parent: Node3D, preview: bool) -> void:
 	rig.name = "Celerino"
 	rig.setup_stand(MASCOT_SCALE)
 	rig.update_every = 2
-	rig.position = Vector3(0, plinth_h + 0.35, 0)
+	rig.position = Vector3(0, plinth_h + 0.35 * k, 0)
 	statue.add_child(rig)
 	var timer := Timer.new()
 	timer.name = "Gesto"
-	timer.wait_time = MASCOT_GESTURE_EVERY
+	timer.one_shot = true
+	timer.wait_time = 1.0
 	timer.autostart = true
-	timer.timeout.connect(rig.play_pick_gesture.bind(1.6))
+	timer.timeout.connect(TrackStadium._mascot_emote.bind(rig, timer))
 	statue.add_child(timer)
+
+
+## Próximo gesto do Celerino gigante (sorteado em MASCOT_EMOTES) e a espera até o outro.
+static func _mascot_emote(rig: CharacterRig, timer: Timer) -> void:
+	if not is_instance_valid(rig):
+		return
+	var e: Array = MASCOT_EMOTES[randi() % MASCOT_EMOTES.size()]
+	var busy: float = e[3]
+	if e[0] == &"":
+		busy = rig.play_pick_gesture(1.0) + 1.0
+		if busy <= 1.0:
+			busy = 0.0
+	else:
+		rig.play_gesture(e[0], busy, e[2])
+		rig.set_face(e[1], busy + 0.3)
+	timer.start(busy + randf_range(MASCOT_GESTURE_GAP.x, MASCOT_GESTURE_GAP.y))
+
+
+## Holofotes no chão em volta do pedestal, cada um com o facho visível até o Celerino, e
+## dois fachos varrendo o céu atrás dele. Espaço do `statue` (a frente dele é +Z).
+func _build_mascot_floods(statue: Node3D, plinth_h: float) -> void:
+	var k := MASCOT_BASE
+	var target := Vector3(0.0, plinth_h + MASCOT_SCALE * 1.1, 0.0)
+	var parts := []
+	var lamps := []
+	var floods := _node("Holofotes", statue)
+	for n in MASCOT_FLOODS:
+		# Começa de frente (+Z) e dá a volta; as luzes de verdade ficam nos da frente.
+		var ang := PI * 2.0 * (float(n) + 0.5) / MASCOT_FLOODS
+		var at := Vector3(sin(ang), 0.0, cos(ang)) * MASCOT_FLOOD_RADIUS * k
+		var head := at + Vector3.UP * 1.6 * k
+		var aim: Vector2 = MASCOT_BEAM_AIMS[n % MASCOT_BEAM_AIMS.size()]
+		var beam_to := Vector3(aim.y * 11.0 * k, plinth_h + MASCOT_SCALE * 2.0 * aim.x, 0.0)
+		var dir := (beam_to - head).normalized()
+		var col: Color = MASCOT_FLOOD_COLORS[n % MASCOT_FLOOD_COLORS.size()]
+		var face := Basis(Quaternion(Vector3.BACK, dir))
+		parts.append([TrackProps._box(Vector3(0.5, 1.3, 0.5) * k), Transform3D(Basis(), at + Vector3.UP * 0.65 * k), _steel])
+		parts.append([TrackProps._box(Vector3(1.1, 1.1, 0.7) * k), Transform3D(face, head), TrackScenery.NAVY])
+		lamps.append([TrackProps._box(Vector3(0.85, 0.85, 0.12) * k), Transform3D(face, head + dir * 0.36 * k), col])
+		_add_flood_beam(floods, head + dir * 0.4 * k, beam_to, col, float(n) * 2.3)
+	# Vermelha, verde e azul de frente, em leque (+X = a esquerda dele).
+	for n in MASCOT_KEY_COLORS.size():
+		var ang := deg_to_rad(50.0 * (1 - n))
+		var at := Vector3(sin(ang), 0.0, cos(ang)) * MASCOT_FLOOD_RADIUS * 1.6 * k + Vector3.UP * (plinth_h + MASCOT_SCALE * 0.6)
+		_mascot_light(floods, at, target, MASCOT_KEY_COLORS[n], 14.0 * k, 55.0)
+	floods.add_child(_mi(TrackBeach.parts_mesh(parts, _mat("tint"))))
+	floods.add_child(_mi(TrackBeach.parts_mesh(lamps, TrackCity.neon_material()), Transform3D.IDENTITY, false))
+	# Dois fachos no céu, atrás dele.
+	for side: float in [-1.0, 1.0]:
+		TrackCity.add_beam(floods, Vector3(side * 5.0 * k, plinth_h, -4.5 * k),
+				TrackCity.MAGENTA if side < 0.0 else TrackCity.CYAN, 2.0 + side * 1.3, 300.0)
+
+
+## Luz de verdade (sem sombra) em `at` apontada para `target`.
+func _mascot_light(parent: Node3D, at: Vector3, target: Vector3, color: Color, energy: float, angle: float) -> void:
+	var spot := SpotLight3D.new()
+	spot.name = "Refletor"
+	spot.transform = Transform3D(Basis.looking_at(target - at, Vector3.UP), at)
+	spot.light_color = color
+	spot.light_energy = energy
+	spot.spot_range = at.distance_to(target) * 1.8
+	spot.spot_angle = angle
+	spot.shadow_enabled = false
+	parent.add_child(spot)
+
+
+## Facho de um holofote, de `from` passando de `to`: abre bastante (uma luz larga banhando
+## o corpo, não um raio fino), some aos poucos ao longo do comprimento e balança devagar em
+## volta da mira (cada um numa fase).
+func _add_flood_beam(parent: Node3D, from: Vector3, to: Vector3, color: Color, phase: float) -> void:
+	var length := from.distance_to(to) * 1.4
+	var cone := CylinderMesh.new()
+	cone.bottom_radius = 0.45 * MASCOT_BASE
+	cone.top_radius = length * 0.34
+	cone.height = length
+	cone.radial_segments = 16
+	cone.rings = 1
+	cone.cap_top = false
+	cone.cap_bottom = false
+	var mat := ShaderMaterial.new()
+	mat.shader = TrackCity.BEAM_SHADER
+	mat.set_shader_parameter("color", color)
+	mat.set_shader_parameter("intensity", MASCOT_BEAM_INTENSITY)
+	mat.set_shader_parameter("beam_length", length)
+	# O shader gira o cone em volta do eixo dele e inclina para os lados: com `tilt` 0 a
+	# mira fica no Celerino e o facho passeia em volta dela.
+	mat.set_shader_parameter("speed", MASCOT_BEAM_SPEED)
+	mat.set_shader_parameter("sweep", MASCOT_BEAM_SWAY)
+	mat.set_shader_parameter("tilt", 0.0)
+	mat.set_shader_parameter("phase", phase)
+	var mi := MeshInstance3D.new()
+	mi.name = "Facho"
+	mi.mesh = cone
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# O cone (ao longo de +Y, a ponta na origem depois do shader) apontado para `to`.
+	mi.transform = Transform3D(Basis(Quaternion(Vector3.UP, (to - from).normalized())), from)
+	mi.custom_aabb = AABB(Vector3(-length, -length, -length), Vector3.ONE * length * 2.0)
+	parent.add_child(mi)
 
 
 ## Cidade neon: frisos de neon no anel — em cima da mureta (ciano, fora dos túneis), na
