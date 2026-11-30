@@ -1120,20 +1120,23 @@ func react_wall(strength: float) -> void:
 		])
 
 
-## Trombou de lado com outro kart: o corpo é jogado para o lado oposto ao empurrão.
-## `side` = +1 empurrado para a direita do piloto, -1 para a esquerda. Numa trombada forte,
-## às vezes olha para o outro e sacode o punho.
-func react_side_bump(side: float, strength: float) -> void:
+## Trombou com outro kart: o corpo vai para o lado oposto ao empurrão. `push` = direção
+## do empurrão que o kart levou, nos eixos do piloto (x: + = para a direita, y: + = para a
+## frente): quem bate por trás é jogado para a frente no banco, quem é atingido por trás
+## vai para trás, de lado o corpo tomba. Numa trombada de lado forte, às vezes olha para o
+## outro e sacode o punho.
+func react_kart_bump(push: Vector2, strength: float) -> void:
 	if skeleton == null:
 		return
 	strength = clampf(strength, 0.0, 1.0)
 	_cam_hold = 0.0
+	var side := push.x
 	bounce(0.5 + strength)
-	_kick_vel += Vector3(1.0, 9.0 * side, 3.0 * side) * lerpf(0.4, 1.0, strength)
+	_kick_vel += Vector3(9.0 * push.y, 9.0 * side, 3.0 * side) * lerpf(0.4, 1.0, strength)
 	if _hurt > 0.0:
 		return
 	set_face(&"face_surprised", 0.6)
-	if strength > 0.6 and randf() < 0.5:
+	if strength > 0.6 and absf(side) > 0.5 and randf() < 0.5:
 		# O outro ficou do lado de onde veio o empurrão.
 		var arm := 1 if side > 0.0 else 2
 		_run([
@@ -1242,12 +1245,13 @@ func _process(delta: float) -> void:
 			# no kart.
 			_update_bounce(delta)
 			_fit_seat()
-		elif skeleton_data.drive_pose == &"":
+		# Antes das pernas e dos braços: no Celerino o giro começa no body_01, que carrega as
+		# pernas; elas e as mãos voltam para os pedais e o volante a partir do corpo virado.
+		_pose_look_camera(delta)
+		if not fit and skeleton_data.drive_pose == &"":
 			_pose_legs()
 		if has_foot_targets and not _bike:
 			_pose_legs_to_targets()
-		# Antes dos braços: as mãos voltam para o volante a partir dos ombros já virados.
-		_pose_look_camera(delta)
 		_pose_arms(delta)
 		if not fit:
 			_update_bounce(delta)
@@ -1567,6 +1571,17 @@ func _pose_look_camera(delta: float) -> void:
 	var turn := clampf(_cam_angle.x, -_look_turn_max(), _look_turn_max()) * _cam_w
 	var tilt := clampf(_cam_angle.y, -LOOK_TILT_MAX, LOOK_TILT_MAX) * _cam_w
 	var done := 0.0
+	# O corpo inteiro vira no banco (o pai do primeiro osso da coluna)...
+	var first: int = _bone.get(StringName(body[0]), -1) if not body.is_empty() else -1
+	var base_share := skeleton_data.look_turn_base
+	if base_share > 0.0 and first >= 0 and _parent[first] >= 0:
+		done = turn * base_share
+		_rotate_global(_parent[first], Basis(Vector3.UP, done))
+	# ... e a coluna completa a curva, um pouco em cada osso. A inclinação para cima ou
+	# para baixo fica toda na coluna.
+	var spine_sum := 0.0
+	for k in mini(body.size(), shares.size()):
+		spine_sum += shares[k]
 	for k in mini(body.size(), shares.size()):
 		var share := shares[k]
 		var b: int = _bone.get(StringName(body[k]), -1)
@@ -1576,7 +1591,7 @@ func _pose_look_camera(delta: float) -> void:
 		# Gira em volta do "para cima" e depois inclina em volta do lado já virado (para
 		# cima = o rosto, +Z, sobe: giro negativo em X).
 		var side_axis := Basis(Vector3.UP, done) * Vector3.RIGHT
-		_rotate_global(b, Basis(side_axis, -tilt * share) * Basis(Vector3.UP, turn * share))
+		_rotate_global(b, Basis(side_axis, -tilt * share / spine_sum) * Basis(Vector3.UP, turn * share))
 
 
 ## Gira um osso no espaço do esqueleto (por cima da rotação que ele já tem).

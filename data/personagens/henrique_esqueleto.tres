@@ -8,6 +8,7 @@ script = ExtResource("1_skel")
 body = PackedStringArray("Spine", "Spine1", "Spine2", "Neck", "Head")
 look_turn = PackedFloat32Array(0, 0.1, 0.15, 0.3, 0.45)
 look_turn_max = 125.0
+look_turn_base = 0.0
 hips = PackedStringArray("Hips")
 shoulders = PackedStringArray("LeftShoulder", "RightShoulder")
 arm_left = PackedStringArray("LeftArm", "LeftForeArm", "LeftHand")

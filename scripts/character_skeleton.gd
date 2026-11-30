@@ -11,14 +11,19 @@ extends Resource
 ## Coluna, de baixo para cima (respiração e inclinações do corpo).
 @export var body := PackedStringArray(["body_01", "body_02", "body_03", "body_04", "body_05"])
 ## Quanto do giro de olhar para a câmera (CharacterRig.look_at_camera) fica em cada osso
-## de `body`, na mesma ordem (somam 1). No Celerino a boca fica no body_03 e os olhos no
-## body_04: o giro todo vai abaixo deles, senão o rosto entorta. Num esqueleto humano a
-## maior parte fica no pescoço e na cabeça.
-@export var look_turn := PackedFloat32Array([0.0, 0.45, 0.55, 0.0, 0.0])
+## de `body`, na mesma ordem; o que faltar para 1 fica com `look_turn_base`. Cada osso
+## deve girar pouco (uns 15° no máximo): a malha mistura os ossos vizinhos, e passos
+## grandes dobram a folha do Celerino como se ela estivesse cortada. Num esqueleto humano
+## a maior parte fica no pescoço e na cabeça.
+@export var look_turn := PackedFloat32Array([0.08, 0.08, 0.08, 0.08, 0.08])
+## Parte do giro que vai para o osso pai do primeiro de `body` (a raiz, no Celerino): o
+## corpo inteiro vira no banco de uma vez, sem dobra nenhuma, e a coluna só completa
+## a curva. 0 = o corpo fica de frente (só a coluna gira).
 ## Quanto o corpo/cabeça vira no máximo para a câmera (graus); o resto fica com os olhos.
 ## Com a câmera atrás do kart, um personagem achatado (o Celerino, uma folha) precisa
 ## virar quase tudo para o rosto aparecer.
 @export_range(0.0, 180.0, 1.0) var look_turn_max := 150.0
+@export_range(0.0, 1.0, 0.05) var look_turn_base := 0.6
 ## Quadril (gira junto com a pose sentada). Vazio = sem osso de quadril separado.
 @export var hips := PackedStringArray()
 ## Clavículas (só seguem a pose sentada). Vazio = não tem.

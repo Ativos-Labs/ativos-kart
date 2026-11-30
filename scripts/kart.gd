@@ -232,6 +232,14 @@ const PARCEL_HOP := 2.6
 const JUDGED_SPEED := 1.18
 const JUDGED_ACCEL := 2.4
 const JUDGED_PUSH := 9.0
+## Batida entre karts: quanto da velocidade de aproximação volta como rebote (0 = os dois
+## seguem grudados, 1 = quicam) e o empurrão mínimo (m/s, dividido pelo peso) que separa
+## os dois quando só se encostam.
+const BUMP_RESTITUTION := 0.15
+const BUMP_SEPARATION := 2.5
+## Fração do empurrão para a frente que o kart atingido por trás ganha de velocidade (quem
+## bate perde tudo o que perderia; o da frente não ganha um turbo de graça).
+const BUMP_SHOVE := 0.5
 ## Fila do tribunal: freada (m/s²) até parar esperando a senha.
 const QUEUE_BRAKE := 42.0
 ## --- Atrito nas curvas ---
@@ -1301,9 +1309,10 @@ func _handle_walls(fwd: Vector3, delta: float) -> void:
 		wall_done = true
 
 
-## Encostou em outro kart: os dois se empurram para os lados (o mais pesado empurra
-## mais). Quem bate por trás perde velocidade; o da frente quase nada.
-## `normal` aponta do outro kart para este.
+## Encostou em outro kart: batida quase sem rebote, com a velocidade passando de um para o
+## outro conforme o peso. Quem bate por trás perde velocidade e empurra o da frente; de
+## frente os dois quase param; de lado um joga o outro. `normal` aponta do outro kart
+## para este.
 func _bump_kart(other: Kart, normal: Vector3, fwd: Vector3) -> void:
 	if _kart_bump_cooldown > 0.0 or other._kart_bump_cooldown > 0.0:
 		return
@@ -1334,24 +1343,44 @@ func _bump_kart(other: Kart, normal: Vector3, fwd: Vector3) -> void:
 		squash()
 	elif other.is_shrunk() and not is_shrunk():
 		other.squash()
-	var impulse := 3.0 + closing * 0.55
-	velocity += push * impulse * my_share * 2.0
-	other.velocity -= push * impulse * (1.0 - my_share) * 2.0
-	var nose_hit := -fwd.dot(push)
-	if nose_hit > 0.5 and speed > other.speed:
-		speed = lerpf(speed, other.speed, 0.5 * nose_hit)
+	# Impulso de uma batida entre duas massas (os pesos) ao longo de `push`, mais um
+	# empurrãozinho para os dois não ficarem encostados.
+	var inv_mine := 1.0 / my_weight
+	var inv_other := 1.0 / other_weight
+	var impulse := (1.0 + BUMP_RESTITUTION) * closing / (inv_mine + inv_other)
+	_take_bump(push * (impulse * inv_mine + BUMP_SEPARATION * my_share))
+	other._take_bump(-push * (impulse * inv_other + BUMP_SEPARATION * (1.0 - my_share)))
 	if strength > 0.35:
 		if drifting:
 			_cancel_drift()
-		# Empurrado para a direita (+) ou esquerda (-) do piloto: o corpo vai para o outro lado.
+		# O empurrão nos eixos de cada piloto: o corpo vai para o outro lado.
 		if driver:
-			driver.react_side_bump(signf(push.dot(global_basis.x)), strength)
+			driver.react_kart_bump(Vector2(push.dot(global_basis.x), push.dot(fwd)), strength)
 		if other.driver:
-			other.driver.react_side_bump(-signf(push.dot(other.global_basis.x)), strength)
+			var other_fwd := other.get_forward()
+			other.driver.react_kart_bump(Vector2(-push.dot(other.global_basis.x), -push.dot(other_fwd)), strength)
 	_kart_bump_cooldown = 0.3
 	other._kart_bump_cooldown = 0.3
 	kart_bumped.emit(other, strength)
 	other.kart_bumped.emit(self, strength)
+
+
+## Muda a velocidade do kart em `dv` (m/s, no plano) por uma batida: a parte na direção do
+## bico vai para `speed` (o kart perde ou ganha velocidade de verdade, não só quica e
+## volta) e o resto vira deslize de lado, que a aderência desfaz.
+func _take_bump(dv: Vector3) -> void:
+	var fwd := get_forward()
+	var along := dv.dot(fwd)
+	if along > 0.0:
+		# Empurrado por trás: ganha só parte (BUMP_SHOVE) e não passa muito da máxima.
+		along *= BUMP_SHOVE
+		speed = maxf(speed, minf(speed + along, max_speed * 1.1))
+	else:
+		speed += along
+	# Na direção do bico a velocidade passa a ser a nova `speed` (o move_and_slide já
+	# zerou a parte que entrava no outro kart: somar `dv` por cima fazia o kart quicar
+	# para trás).
+	velocity += fwd * (speed - velocity.dot(fwd)) + (dv - fwd * dv.dot(fwd))
 
 
 ## Recebe uma caixa de item (chamado pela caixa).
