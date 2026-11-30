@@ -71,6 +71,15 @@ var skeleton_data: CharacterSkeleton
 var steer := 0.0
 ## -1, 0 ou 1 durante o drift.
 var drift_dir := 0
+## Dando ré: o piloto vira no banco e olha para trás por cima do ombro.
+var reversing := false
+## Moto dando ré: o piloto desce, fica em pé do lado esquerdo e empurra a moto andando,
+## olhando para trás. Volta para o selim quando `pushing` desliga.
+var pushing := false
+## Onde ele fica em pé empurrando (espaço do nó pai, no chão: y = 0).
+var push_stand_point := Vector3.ZERO
+## Velocidade da moto (espaço do nó pai, por segundo; + = para trás): o ritmo do passo.
+var walk_speed := 0.0
 ## Alvos das mãos no espaço do nó pai do personagem (o kart): o ponto da barra que
 ## passa por dentro do punho e a direção da barra para o lado do polegar.
 var hand_target_l := Vector3.ZERO
@@ -168,6 +177,45 @@ var _cam_hold := 0.0
 var _cam_w := 0.0
 var _cam_angle := Vector2.ZERO
 var _cam_side := -1.0
+## Dando ré: o ombro por cima do qual o piloto olha (1 = esquerdo, -1 = direito; segue
+## o volante quando ele vira bastante).
+var _back_side := -1.0
+## Dando ré: quanto o olhar vira para trás (rad; o que o corpo não alcança fica com os olhos).
+const REVERSE_LOOK_TURN := PI * 0.94
+## Empurrando a moto: o corpo todo fica meio de lado, virado para a moto (rad; as mãos
+## alcançam o guidão e o selim com os braços mais naturais), e o quanto o tronco e a
+## cabeça viram para trás a partir daí.
+const PUSH_BODY_YAW := 0.6
+const PUSH_LOOK_TURN := 1.3
+## Pulo para descer da moto ou subir de volta: duração (s), quando ele sai do chão e
+## quando aterrissa (frações do pulo: antes, agacha preparando; depois, amortece) e a
+## altura do arco (fração da perna, acima da linha entre o selim e o chão).
+const HOP_TIME := 0.8
+const HOP_TAKEOFF := 0.32
+const HOP_LAND := 0.72
+const HOP_HEIGHT := 0.65
+## Passo empurrando a moto, em frações do comprimento da perna: meio passo (máximo),
+## altura do pé no ar e altura do tornozelo acima do chão. Passos por segundo no máximo
+## (mais rápido que isso, o pé escorrega no chão, como num desenho).
+const WALK_HALF_STRIDE := 0.32
+const WALK_LIFT := 0.14
+const WALK_ANKLE := 0.1
+const WALK_MAX_STEPS := 2.8
+## Descido da moto (0 = no selim, 1 = em pé do lado), a fase do passo (voltas) e a
+## amplitude dele (0 parado, 1 andando).
+var _push_w := 0.0
+var _walk_phase := 0.0
+var _walk_amp := 0.0
+var _stand_layer := false
+## Pulo em andamento: para onde (true = descendo), o tempo (0 a 1) e, a cada quadro, o
+## agachamento (0 a 1), a altura no arco (fração da perna) e o quanto ele está no ar.
+var _hop_down := false
+var _hop_t := 1.0
+var _crouch := 0.0
+var _hop_arc := 0.0
+var _hop_air := 0.0
+## Quanto o modelo está abaixado agora (o agachamento aplicado no quadro anterior).
+var _applied_drop := 0.0
 ## Quanto a cabeça inclina para cima/baixo para a câmera (rad); o resto fica com os olhos.
 const LOOK_TILT_MAX := 0.35
 ## Rapidez com que as mãos soltam / voltam para o volante (os gestos rápidos das reações
@@ -1214,6 +1262,8 @@ func _process(delta: float) -> void:
 		_skipped_delta = 0.0
 	_time += delta
 	_update_timers(delta)
+	if mode == Mode.DRIVE:
+		_update_push(delta)
 	_update_layers(delta)
 
 	_steer_s = lerpf(_steer_s, steer, 1.0 - exp(-7.0 * delta))
@@ -1252,6 +1302,8 @@ func _process(delta: float) -> void:
 			_pose_legs()
 		if has_foot_targets and not _bike:
 			_pose_legs_to_targets()
+		if _push_w > 0.0 or _crouch > 0.0:
+			_pose_walk(delta)
 		_pose_arms(delta)
 		if not fit:
 			_update_bounce(delta)
@@ -1339,13 +1391,16 @@ func _update_manual_layers() -> void:
 	# A pose de manobra e o tranco das reações somam por cima (e tiram a curvada para a
 	# frente ao ir para trás).
 	var pose := _pose + _kick
-	var bend := _steer_s * 0.55 + _drift_s * 0.35 + pose.y
-	var twist := _drift_s * 0.35 + pose.z
+	# Em pé empurrando a moto o corpo não inclina com o guidão (só um pouco para a frente,
+	# fazendo força).
+	var seated := 1.0 - _push_w
+	var bend := (_steer_s * 0.55 + _drift_s * 0.35) * seated + pose.y
+	var twist := _drift_s * 0.35 * seated + pose.z
 	var back := clampf(pose.x, 0.0, 1.0)
 	# A inclinação para alcançar o volante entra aqui (coluna) ou no quadril (_fit_seat).
 	var reach := 0.0 if _fitting() else _reach_lean
-	_set_weight(_body_add, &"body_lean_forward", skeleton_data.lean_forward * (1.0 - _boost_lean) * (1.0 - back)
-			+ maxf(-pose.x, 0.0) + reach * (1.0 - back))
+	_set_weight(_body_add, &"body_lean_forward", skeleton_data.lean_forward * (1.0 - _boost_lean) * (1.0 - back) * seated
+			+ 0.2 * _push_w + 0.6 * _crouch + maxf(-pose.x, 0.0) + reach * (1.0 - back))
 	_set_weight(_body_add, &"body_lean_back", _boost_lean * 0.7 + back)
 	_set_weight(_body_add, &"body_bend_left", maxf(bend, 0.0))
 	_set_weight(_body_add, &"body_bend_right", maxf(-bend, 0.0))
@@ -1394,6 +1449,18 @@ func _update_bounce(delta: float) -> void:
 		remaining -= dt
 	var slide := 0.0 if _fitting() else _reach_slide
 	model.position = _model_base + Vector3(0.0, _bounce * 0.05, slide) * _model_scale
+	if _push_w > 0.0:
+		# Descendo/subindo: um pulinho em arco do selim até o chão ao lado da moto.
+		var leg := _leg_length()
+		var stand := transform.affine_inverse() * push_stand_point
+		# O quadril sobe e desce um pouco a cada passo.
+		stand.y -= _walk_amp * 0.03 * leg * (0.5 + 0.5 * cos(TAU * 2.0 * _walk_phase))
+		var e := smoothstep(0.0, 1.0, _push_w)
+		model.position = model.position.lerp(stand, e) + Vector3.UP * _hop_arc * leg
+	_applied_drop = _crouch_drop() if _crouch > 0.0 else 0.0
+	model.position.y -= _applied_drop
+	# De lado para a moto (à direita do piloto) enquanto empurra.
+	model.rotation.y = -PUSH_BODY_YAW * smoothstep(0.0, 1.0, _push_w)
 
 
 # --- Pose de piloto ------------------------------------------------------------------------
@@ -1518,7 +1585,7 @@ func _fit_leg(side: int, hips_g: Transform3D, to_skel: Transform3D, from_skel: T
 
 ## IK de dois ossos da perna (espaço do esqueleto; `parent_g` = transformação global do
 ## pai da coxa): joelho para o lado de `pole`, pé apontando para `foot_dir`.
-func _leg_ik(parent_g: Transform3D, upleg: int, leg: int, foot: int, ankle: Vector3, pole: Vector3, foot_dir: Vector3) -> void:
+func _leg_ik(parent_g: Transform3D, upleg: int, leg: int, foot: int, ankle: Vector3, pole: Vector3, foot_dir: Vector3, weight := 1.0) -> void:
 	var upper_g := parent_g * _local(upleg)
 	var hip := upper_g.origin
 	var a := _rest_pos[leg].length()
@@ -1533,11 +1600,134 @@ func _leg_ik(parent_g: Transform3D, upleg: int, leg: int, foot: int, ankle: Vect
 		if side_dir.length_squared() < 1e-8:
 			side_dir = Vector3.UP - dir * dir.y
 		knee = hip + (dir * cos_a + side_dir.normalized() * sqrt(1.0 - cos_a * cos_a)) * a
-	_aim_in(upleg, parent_g.basis.orthonormalized(), knee - hip)
+	_aim_in(upleg, parent_g.basis.orthonormalized(), knee - hip, weight)
 	upper_g = parent_g * _local(upleg)
-	_aim_in(leg, upper_g.basis.orthonormalized(), ankle - (upper_g * _local(leg)).origin)
+	_aim_in(leg, upper_g.basis.orthonormalized(), ankle - (upper_g * _local(leg)).origin, weight)
 	var leg_g := upper_g * _local(leg)
-	_aim_in(foot, leg_g.basis.orthonormalized(), foot_dir)
+	_aim_in(foot, leg_g.basis.orthonormalized(), foot_dir, weight)
+
+
+# --- Empurrando a moto -----------------------------------------------------------------
+
+## Quanto descido da moto (0 = no selim, 1 = em pé do lado): as mãos mudam de lugar junto.
+func push_amount() -> float:
+	return _push_w
+
+
+## Desce/sobe da moto num pulo (agacha, pula num arco, amortece a queda) e troca a
+## pose sentada pela de pé (e de volta) enquanto ele está no ar.
+func _update_push(delta: float) -> void:
+	var down := pushing and _bike
+	if down != _hop_down:
+		_hop_down = down
+		# Mudou de ideia no meio do pulo: volta do ponto em que estava, sem agachar de novo.
+		_hop_t = 0.0 if _hop_t >= 1.0 else HOP_TAKEOFF + (HOP_LAND - HOP_TAKEOFF) * (_push_w if down else 1.0 - _push_w)
+	_hop_t = minf(_hop_t + delta / HOP_TIME, 1.0)
+	# No ar: anda do ponto de saída ao de chegada (reto, o arco é à parte).
+	var p := clampf((_hop_t - HOP_TAKEOFF) / (HOP_LAND - HOP_TAKEOFF), 0.0, 1.0)
+	_push_w = p if _hop_down else 1.0 - p
+	_hop_arc = 4.0 * p * (1.0 - p) * HOP_HEIGHT
+	_hop_air = sin(PI * p) if p > 0.0 and p < 1.0 else 0.0
+	if _hop_t < HOP_TAKEOFF:
+		# Agacha preparando o pulo.
+		_crouch = smoothstep(0.0, 1.0, _hop_t / HOP_TAKEOFF)
+	elif _hop_t < HOP_LAND:
+		# Sai do chão esticando o corpo.
+		_crouch = maxf(1.0 - p * 4.0, 0.0)
+	else:
+		# Amortece a queda e levanta.
+		_crouch = sin(PI * minf((_hop_t - HOP_LAND) / (1.0 - HOP_LAND), 1.0)) * 0.8
+	# A pose troca quando ele sai do chão (descendo) e também quando sai do chão para subir.
+	var stand := _hop_down and _hop_t >= HOP_TAKEOFF
+	if not _hop_down:
+		stand = _hop_t < HOP_TAKEOFF
+	if stand == _stand_layer:
+		return
+	_stand_layer = stand
+	var sd := skeleton_data
+	if sd.drive_pose == &"":
+		# Sem pose sentada pronta (o Celerino): as pernas em pé vêm só do passo.
+		return
+	var fade := 1.0 / (HOP_TIME * (HOP_LAND - HOP_TAKEOFF))
+	if stand and sd.stand_idle != &"" and _anims.has(sd.stand_idle):
+		_set_layer(&"body", sd.stand_idle, &"stand", fade)
+	elif not stand:
+		_set_layer(&"body", sd.bike_pose if sd.bike_pose != &"" else sd.drive_pose, &"drive", fade)
+
+
+## Quanto o quadril desce agachado (espaço do nó pai): em pé, um agachamento de verdade;
+## no selim, menos (os pés continuam nas pedaleiras e os joelhos dobram).
+func _crouch_drop() -> float:
+	return _crouch * lerpf(0.12, 0.34, smoothstep(0.0, 1.0, _push_w)) * _leg_length()
+
+
+## Coxa + canela (espaço do nó pai).
+func _leg_length() -> float:
+	var chain := _leg_chain[0]
+	if chain[1] < 0 or chain[2] < 0:
+		return 0.8 * _model_scale
+	return (_rest_pos[chain[1]].length() + _rest_pos[chain[2]].length()) * _model_scale
+
+
+## Passos empurrando a moto: cada pé fica plantado no chão enquanto o corpo anda e depois
+## volta pelo ar para a frente (ou para trás) do quadril. Parado, os dois pés ficam no chão
+## embaixo do quadril. Tudo junto com a descida (`_push_w`).
+func _pose_walk(delta: float) -> void:
+	var leg := _leg_length()
+	var v := walk_speed
+	var amp_target := clampf(absf(v) / maxf(leg * 1.5, 0.05), 0.0, 1.0) if _push_w >= 1.0 and _hop_t >= 1.0 else 0.0
+	_walk_amp = lerpf(_walk_amp, amp_target, 1.0 - exp(-8.0 * delta))
+	var half := WALK_HALF_STRIDE * leg * lerpf(0.4, 1.0, _walk_amp)
+	# Uma volta do ciclo = dois passos = o corpo anda 4 meios-passos.
+	var cycles := absf(v) / maxf(4.0 * half, 0.01)
+	_walk_phase = fposmod(_walk_phase + minf(cycles, WALK_MAX_STEPS * 0.5) * delta * _walk_amp, 1.0)
+	var dir := 1.0 if v >= 0.0 else -1.0
+	var to_skel := _parent_to_skeleton()
+	var from_skel := to_skel.affine_inverse()
+	for side in 2:
+		var chain := _leg_chain[side]
+		var upleg := chain[0]
+		var shin := chain[1]
+		var foot := chain[2]
+		if upleg < 0 or shin < 0 or foot < 0:
+			continue
+		var parent_g := _global(_parent[upleg]) if _parent[upleg] >= 0 else Transform3D.IDENTITY
+		var upper_g := parent_g * _local(upleg)
+		var hip := from_skel * upper_g.origin
+		# Pé apontando como na pose de antes do IK (no chão em pé, na pedaleira sentado).
+		var foot_g := _global(foot)
+		var foot_dir := (foot_g.basis.y).normalized()
+		# Sentado agachando: o pé fica onde está na pose (na pedaleira) enquanto o corpo
+		# desce, então os joelhos dobram, no mesmo plano em que já dobram.
+		var seat_ankle := from_skel * foot_g.origin + Vector3.UP * _applied_drop
+		var knee_now := (upper_g * _local(shin)).origin
+		var seat_pole := (knee_now - upper_g.origin).normalized()
+		var t := fposmod(_walk_phase + 0.5 * side, 1.0)
+		var z := 0.0
+		var lift := 0.0
+		# Andando para trás (+Z do nó pai), o pé plantado vai de trás para a frente do quadril.
+		if t < 0.5:
+			z = lerpf(half, -half, t / 0.5)
+		else:
+			var q := (t - 0.5) / 0.5
+			z = lerpf(-half, half, smoothstep(0.0, 1.0, q))
+			lift = sin(PI * q) * WALK_LIFT * leg
+		z *= dir * _walk_amp
+		var ankle := Vector3(hip.x, push_stand_point.y + WALK_ANKLE * leg + lift * _walk_amp, hip.z + z)
+		if _hop_air > 0.0:
+			# No ar: os pés encolhem embaixo do quadril (um pouco mais o de trás).
+			var tuck := hip + Vector3(0.0, -leg * (0.72 - 0.08 * side), 0.06 * leg * (side * 2 - 1))
+			ankle = ankle.lerp(tuck, _hop_air)
+		var out := -1.0 if side == 0 else 1.0
+		# Joelho para a frente do corpo (que está meio de lado).
+		var pole := (to_skel.basis * (Basis(Vector3.UP, model.rotation.y) * Vector3(out * 0.15, 0.1, -1.0))).normalized()
+		# Ainda (ou já) no selim: o alvo vai da pedaleira para o do chão junto com a descida.
+		ankle = seat_ankle.lerp(ankle, _push_w)
+		pole = seat_pole.slerp(pole, _push_w).normalized()
+		if lift > 0.0:
+			# No ar, a ponta do pé desce um pouco.
+			foot_dir = foot_dir.slerp((to_skel.basis * Vector3.DOWN).normalized(), 0.25 * sin(PI * (t - 0.5) / 0.5))
+		_leg_ik(parent_g, upleg, shin, foot, to_skel * ankle, pole, foot_dir)
 
 
 func _look_turn_max() -> float:
@@ -1547,14 +1737,28 @@ func _look_turn_max() -> float:
 ## Vira a coluna/cabeça para a câmera (look_at_camera), repartindo o giro entre os ossos
 ## do corpo conforme CharacterSkeleton.look_turn.
 func _pose_look_camera(delta: float) -> void:
-	var active := _cam_hold > 0.0 and is_instance_valid(_cam) and _cam.is_inside_tree()
-	_cam_w = move_toward(_cam_w, 1.0 if active else 0.0, delta * (5.0 if active else 3.0))
+	var cam_active := _cam_hold > 0.0 and is_instance_valid(_cam) and _cam.is_inside_tree()
+	# Dando ré (e sem nenhuma reação olhando para a câmera): olha para trás.
+	var back := (reversing or _push_w > 0.0) and not cam_active
+	var active := cam_active or back
+	_cam_w = move_toward(_cam_w, 1.0 if active else 0.0, delta * (5.0 if cam_active else 3.0))
 	if _cam_w <= 0.0:
 		return
+	if back:
+		if _push_w > 0.0:
+			# Empurrando do lado esquerdo da moto: olha por cima do ombro direito, por cima
+			# da moto (virando para fora, o braço do guidão ficava para trás).
+			_back_side = -1.0
+		elif absf(steer) > 0.5:
+			_back_side = signf(steer)
+		var target := Vector2(lerpf(REVERSE_LOOK_TURN, PUSH_LOOK_TURN, _push_w) * _back_side, -0.1)
+		if _cam_w < 0.05:
+			_cam_angle = Vector2(0.0, 0.0)
+		_cam_angle = _cam_angle.lerp(target, 1.0 - exp(-6.0 * delta))
 	var body := skeleton_data.body
 	var shares := skeleton_data.look_turn
 	var top: int = _bone.get(StringName(body[body.size() - 1]), -1) if not body.is_empty() else -1
-	if active and top >= 0:
+	if cam_active and top >= 0:
 		var head := _global(top).origin
 		var d := skeleton.global_transform.affine_inverse() * _cam.global_position - head
 		var yaw := atan2(d.x, d.z)
@@ -1666,7 +1870,12 @@ func _pose_arms(delta: float) -> void:
 	var thumb_r := (to_skel.basis * hand_grip_r).normalized()
 	var sd := skeleton_data
 	if sd.bend_elbows:
-		_update_reach_lean(delta)
+		if _push_w > 0.0:
+			# Em pé: nada de deslizar no banco (andaria com os pés).
+			_reach_lean = lerpf(_reach_lean, 0.0, 1.0 - exp(-10.0 * delta))
+			_reach_slide = lerpf(_reach_slide, 0.0, 1.0 - exp(-10.0 * delta))
+		else:
+			_update_reach_lean(delta)
 		_arm_ik_bend(0, target_l, thumb_l, _ik_l)
 		_arm_ik_bend(1, target_r, thumb_r, _ik_r)
 		return

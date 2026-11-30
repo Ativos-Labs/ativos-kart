@@ -27,6 +27,12 @@ class Part:
 			skeleton.set_bone_pose_rotation(bone, local.basis.get_rotation_quaternion())
 
 
+## Velocidade de ré (m/s) a partir da qual o piloto olha para trás.
+const REVERSE_LOOK_SPEED := 1.5
+## Moto: velocidade de ré (m/s) em que o piloto desce para empurrar e quanto (m) a moto
+## anda para a frente com ele em pé até ele subir de volta.
+const PUSH_START_SPEED := 1.0
+const REMOUNT_DISTANCE := 1.5
 ## Mão direita levantada (Fila do tribunal, segurando a senha): onde fica o punho e para
 ## onde aponta o polegar (para cima: a mão fechada segura a borda de baixo da senha, em
 ## pé). Celerino: em relação ao banco (KartData.seat_position), para kart_scale 0,55.
@@ -53,6 +59,8 @@ var _wheel_steer := 0.0
 var _front_wheels: Array[Part] = []
 var _rear_wheels: Array[Part] = []
 var _steering: Array[Part] = []
+## Moto: metros andados para a frente desde que o piloto desceu para empurrar.
+var _forward_since_push := 0.0
 
 
 func setup(p_kart: KartData, p_character: CharacterData) -> void:
@@ -87,6 +95,10 @@ func setup(p_kart: KartData, p_character: CharacterData) -> void:
 					p_character.seat_forward)
 			driver.position = p_kart.seat_position
 		driver.rotation = Vector3(0.0, PI, 0.0)
+		if p_kart.is_bike():
+			# Empurrando de ré: em pé do lado esquerdo, entre o guidão e o selim.
+			var grip := hand_grip(-1)[0]
+			driver.push_stand_point = Vector3(grip.x - 0.22, 0.0, (grip.z + _saddle_point().z) * 0.5)
 		add_child(driver)
 	_update_steering(0.0)
 
@@ -118,6 +130,23 @@ func update_motion(delta: float, speed: float, steer: float, drift_dir := 0, rea
 	if driver:
 		driver.steer = steer
 		driver.drift_dir = drift_dir
+		# Ré: olha para trás a partir de REVERSE_LOOK_SPEED e volta a olhar para a frente
+		# quase parado (sem ficar virando e desvirando perto do zero).
+		if speed < -REVERSE_LOOK_SPEED:
+			driver.reversing = true
+		elif speed > -REVERSE_LOOK_SPEED * 0.3:
+			driver.reversing = false
+		if kart_data.is_bike():
+			# Moto: desce para empurrar dando ré e sobe de novo depois de andar um pouco
+			# para a frente (parado, continua em pé do lado).
+			if speed < -PUSH_START_SPEED:
+				driver.pushing = true
+				_forward_since_push = 0.0
+			elif driver.pushing and speed > 0.0:
+				_forward_since_push += speed * delta
+				if _forward_since_push > REMOUNT_DISTANCE:
+					driver.pushing = false
+			driver.walk_speed = -speed / maxf(scale.x, 0.01)
 
 
 ## Pontos de contato das rodas de trás com o chão (espaço deste nó, y = 0): onde
@@ -160,11 +189,21 @@ func _update_steering(angle: float) -> void:
 		if hand_raise > 0.0:
 			right[0] = right[0].lerp(raised_hand_point(), hand_raise)
 			right[1] = right[1].lerp(RAISED_THUMB, hand_raise).normalized()
+		var push := driver.push_amount()
+		if push > 0.0:
+			# Empurrando do lado: a mão direita sai do guidão e apoia no selim.
+			right[0] = right[0].lerp(_saddle_point() + Vector3(-0.1, 0.06, 0.0), push)
+			right[1] = right[1].lerp(Vector3.FORWARD, push).normalized()
 		driver.hand_target_l = left[0]
 		driver.hand_grip_l = left[1]
 		driver.hand_target_r = right[0]
 		driver.hand_grip_r = right[1]
 		driver.has_hand_targets = true
+
+
+## Selim da moto (espaço deste nó).
+func _saddle_point() -> Vector3:
+	return kart_data.seat_point if kart_data.seat_point != Vector3.ZERO else kart_data.seat_position
 
 
 ## Escala do kart com o piloto nas telas de seleção (KartScale.SHOWCASE): os veículos altos
