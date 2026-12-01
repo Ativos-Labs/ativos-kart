@@ -16,11 +16,6 @@ extends Node
 @onready var quit_button: Button = %QuitButton
 @onready var controls_panel: ControlsPanel = %ControlsPanel
 @onready var options_panel: OptionsPanel = %OptionsPanel
-@onready var record_label: Label = %RecordLabel
-@onready var driver_label: Label = %DriverLabel
-
-## Pista cujo recorde aparece no chip "RECORDE".
-const RECORD_TRACK_ID := "circuito_ativos"
 
 
 func _ready() -> void:
@@ -35,10 +30,6 @@ func _ready() -> void:
 	if GameState.dev_mode:
 		_add_dev_track_button()
 	GameState.music.play(&"menu")
-
-	var character := GameState.get_selected_character()
-	record_label.text = GameState.format_time(GameState.get_record(RECORD_TRACK_ID, "total"))
-	driver_label.text = character.display_name if character else "-"
 
 	play_button.grab_focus()
 	_animate_intro()

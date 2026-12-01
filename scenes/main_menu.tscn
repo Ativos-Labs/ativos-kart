@@ -1,18 +1,24 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://uo06i18sb7i0"]
 
-[ext_resource type="Script" path="res://scripts/main_menu.gd" id="1_menu"]
-[ext_resource type="Texture2D" path="res://assets/ui/capa_menu.jpg" id="2_cover"]
+[ext_resource type="Script" uid="uid://d0gghq2lrd1up" path="res://scripts/main_menu.gd" id="1_menu"]
+[ext_resource type="Texture2D" uid="uid://cxge5vt73hug3" path="res://assets/ui/capa_menu.jpg" id="2_cover"]
 [ext_resource type="FontVariation" path="res://ui/fonts/lilita_italic.tres" id="3_italic"]
-[ext_resource type="Script" path="res://scripts/ui/fancy_button.gd" id="4_button"]
-[ext_resource type="Shader" path="res://shaders/ui_checker.gdshader" id="5_checker"]
-[ext_resource type="Script" path="res://scripts/ui/hint_bar.gd" id="6_hints"]
+[ext_resource type="Script" uid="uid://ciak46ydnldtb" path="res://scripts/ui/fancy_button.gd" id="4_button"]
+[ext_resource type="Shader" uid="uid://bp4opy34jx074" path="res://shaders/ui_checker.gdshader" id="5_checker"]
+[ext_resource type="Script" uid="uid://dwl36s7248r36" path="res://scripts/ui/hint_bar.gd" id="6_hints"]
 [ext_resource type="PackedScene" path="res://scenes/ui/controls_panel.tscn" id="7_controls"]
-[ext_resource type="Script" path="res://scripts/ui/options_panel.gd" id="8_options"]
+[ext_resource type="Script" uid="uid://hta8n33lxa0h" path="res://scripts/ui/options_panel.gd" id="8_options"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_checker"]
 shader = ExtResource("5_checker")
+shader_parameter/color_a = Color(1, 1, 1, 0.94)
+shader_parameter/color_b = Color(0.87, 0.9, 0.95, 0.94)
+shader_parameter/edge_color = Color(1, 0.82, 0.1, 1)
 shader_parameter/edge = 0.4
 shader_parameter/slant = 0.12
+shader_parameter/rows = 12.0
+shader_parameter/scroll_speed = 0.35
+shader_parameter/reveal = 1.0
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_banner"]
 content_margin_left = 40.0
@@ -20,6 +26,7 @@ content_margin_top = 0.0
 content_margin_right = 40.0
 content_margin_bottom = 4.0
 bg_color = Color(0.93, 0.15, 0.2, 1)
+skew = Vector2(0.25, 0)
 border_width_left = 5
 border_width_top = 5
 border_width_right = 5
@@ -32,30 +39,13 @@ corner_radius_bottom_left = 14
 shadow_color = Color(0, 0, 0, 0.35)
 shadow_size = 8
 shadow_offset = Vector2(0, 6)
-skew = Vector2(0.25, 0)
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_chip"]
-content_margin_left = 16.0
-content_margin_top = 6.0
-content_margin_right = 18.0
-content_margin_bottom = 7.0
-bg_color = Color(1, 1, 1, 0.96)
-border_width_bottom = 3
-border_color = Color(0.68, 0.73, 0.82, 1)
-corner_radius_top_left = 12
-corner_radius_top_right = 12
-corner_radius_bottom_right = 12
-corner_radius_bottom_left = 12
-shadow_color = Color(0, 0, 0, 0.25)
-shadow_size = 4
-shadow_offset = Vector2(0, 3)
-
-[node name="MenuPrincipal" type="Node"]
+[node name="MenuPrincipal" type="Node" unique_id=941563053]
 script = ExtResource("1_menu")
 
-[node name="UI" type="CanvasLayer" parent="."]
+[node name="UI" type="CanvasLayer" parent="." unique_id=683631118]
 
-[node name="Root" type="Control" parent="UI"]
+[node name="Root" type="Control" parent="UI" unique_id=1101979801]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -63,11 +53,13 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="Cover" type="TextureRect" parent="UI/Root"]
+[node name="Cover" type="TextureRect" parent="UI/Root" unique_id=1513983079]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+offset_left = 91.0
+offset_right = 91.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
@@ -75,7 +67,7 @@ texture = ExtResource("2_cover")
 expand_mode = 1
 stretch_mode = 6
 
-[node name="Checker" type="ColorRect" parent="UI/Root"]
+[node name="Checker" type="ColorRect" parent="UI/Root" unique_id=315075332]
 unique_name_in_owner = true
 material = SubResource("ShaderMaterial_checker")
 layout_mode = 1
@@ -86,7 +78,7 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="TitleBox" type="VBoxContainer" parent="UI/Root"]
+[node name="TitleBox" type="VBoxContainer" parent="UI/Root" unique_id=1633817857]
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 40.0
@@ -96,29 +88,29 @@ offset_bottom = 236.0
 mouse_filter = 2
 theme_override_constants/separation = -30
 
-[node name="Ativos" type="Label" parent="UI/Root/TitleBox"]
+[node name="Ativos" type="Label" parent="UI/Root/TitleBox" unique_id=707453226]
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.82, 0.1, 1)
-theme_override_colors/font_outline_color = Color(0.04, 0.06, 0.16, 1)
 theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.3)
-theme_override_constants/outline_size = 30
+theme_override_colors/font_outline_color = Color(0.04, 0.06, 0.16, 1)
 theme_override_constants/shadow_offset_y = 7
+theme_override_constants/outline_size = 30
 theme_override_fonts/font = ExtResource("3_italic")
 theme_override_font_sizes/font_size = 124
 text = "ATIVOS"
 horizontal_alignment = 1
 
-[node name="BannerCenter" type="CenterContainer" parent="UI/Root/TitleBox"]
+[node name="BannerCenter" type="CenterContainer" parent="UI/Root/TitleBox" unique_id=547460652]
 layout_mode = 2
 mouse_filter = 2
 
-[node name="KartBanner" type="PanelContainer" parent="UI/Root/TitleBox/BannerCenter"]
+[node name="KartBanner" type="PanelContainer" parent="UI/Root/TitleBox/BannerCenter" unique_id=464816930]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_banner")
 
-[node name="Kart" type="Label" parent="UI/Root/TitleBox/BannerCenter/KartBanner"]
+[node name="Kart" type="Label" parent="UI/Root/TitleBox/BannerCenter/KartBanner" unique_id=1664266174]
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_colors/font_outline_color = Color(0.04, 0.06, 0.16, 1)
@@ -128,7 +120,7 @@ theme_override_font_sizes/font_size = 76
 text = "KART"
 horizontal_alignment = 1
 
-[node name="MenuBox" type="VBoxContainer" parent="UI/Root"]
+[node name="MenuBox" type="VBoxContainer" parent="UI/Root" unique_id=918164384]
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 74.0
@@ -137,7 +129,7 @@ offset_right = 474.0
 offset_bottom = 590.0
 theme_override_constants/separation = 16
 
-[node name="PlayButton" type="Button" parent="UI/Root/MenuBox"]
+[node name="PlayButton" type="Button" parent="UI/Root/MenuBox" unique_id=1303188655]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 70)
 layout_mode = 2
@@ -147,7 +139,7 @@ script = ExtResource("4_button")
 icon_kind = "flag"
 align_left = true
 
-[node name="ControlsButton" type="Button" parent="UI/Root/MenuBox"]
+[node name="ControlsButton" type="Button" parent="UI/Root/MenuBox" unique_id=174074096]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 62)
 layout_mode = 2
@@ -156,7 +148,7 @@ script = ExtResource("4_button")
 icon_kind = "gamepad"
 align_left = true
 
-[node name="OptionsButton" type="Button" parent="UI/Root/MenuBox"]
+[node name="OptionsButton" type="Button" parent="UI/Root/MenuBox" unique_id=1200794421]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 62)
 layout_mode = 2
@@ -165,7 +157,7 @@ script = ExtResource("4_button")
 icon_kind = "gear"
 align_left = true
 
-[node name="QuitButton" type="Button" parent="UI/Root/MenuBox"]
+[node name="QuitButton" type="Button" parent="UI/Root/MenuBox" unique_id=269872844]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 62)
 layout_mode = 2
@@ -174,64 +166,7 @@ script = ExtResource("4_button")
 icon_kind = "exit"
 align_left = true
 
-[node name="Chips" type="HBoxContainer" parent="UI/Root"]
-layout_mode = 1
-anchors_preset = 2
-anchor_top = 1.0
-anchor_bottom = 1.0
-offset_left = 48.0
-offset_top = -112.0
-offset_right = 620.0
-offset_bottom = -66.0
-grow_vertical = 0
-mouse_filter = 2
-theme_override_constants/separation = 14
-
-[node name="RecordChip" type="PanelContainer" parent="UI/Root/Chips"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_chip")
-
-[node name="HBox" type="HBoxContainer" parent="UI/Root/Chips/RecordChip"]
-layout_mode = 2
-mouse_filter = 2
-
-[node name="Title" type="Label" parent="UI/Root/Chips/RecordChip/HBox"]
-layout_mode = 2
-theme_type_variation = &"PanelSoft"
-theme_override_font_sizes/font_size = 15
-text = "RECORDE"
-
-[node name="RecordLabel" type="Label" parent="UI/Root/Chips/RecordChip/HBox"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"PanelLabel"
-theme_override_font_sizes/font_size = 19
-text = "-:--.---"
-
-[node name="DriverChip" type="PanelContainer" parent="UI/Root/Chips"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_chip")
-
-[node name="HBox" type="HBoxContainer" parent="UI/Root/Chips/DriverChip"]
-layout_mode = 2
-mouse_filter = 2
-
-[node name="Title" type="Label" parent="UI/Root/Chips/DriverChip/HBox"]
-layout_mode = 2
-theme_type_variation = &"PanelSoft"
-theme_override_font_sizes/font_size = 15
-text = "PILOTO"
-
-[node name="DriverLabel" type="Label" parent="UI/Root/Chips/DriverChip/HBox"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"PanelLabel"
-theme_override_font_sizes/font_size = 19
-text = "Celerino"
-
-[node name="Version" type="Label" parent="UI/Root"]
+[node name="Version" type="Label" parent="UI/Root" unique_id=496115157]
 layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
@@ -247,7 +182,7 @@ theme_override_font_sizes/font_size = 15
 text = "v0.2"
 horizontal_alignment = 2
 
-[node name="Hints" type="Control" parent="UI/Root"]
+[node name="Hints" type="Control" parent="UI/Root" unique_id=1712360531]
 layout_mode = 1
 anchors_preset = 12
 anchor_top = 1.0
@@ -260,7 +195,7 @@ mouse_filter = 2
 script = ExtResource("6_hints")
 hints = PackedStringArray("↑  ↓|Navegar", "Enter|Confirmar")
 
-[node name="Footer" type="Label" parent="UI/Root/Hints"]
+[node name="Footer" type="Label" parent="UI/Root/Hints" unique_id=52811013]
 layout_mode = 1
 anchors_preset = 9
 anchor_bottom = 1.0
@@ -272,11 +207,11 @@ theme_override_font_sizes/font_size = 13
 text = "Modelos dos karts: amogusstrikesback2 (CC BY 4.0) e drance (CC BY-SA 4.0), no Sketchfab"
 vertical_alignment = 1
 
-[node name="ControlsPanel" parent="UI/Root" instance=ExtResource("7_controls")]
+[node name="ControlsPanel" parent="UI/Root" unique_id=636967421 instance=ExtResource("7_controls")]
 unique_name_in_owner = true
 layout_mode = 1
 
-[node name="OptionsPanel" type="Control" parent="UI/Root"]
+[node name="OptionsPanel" type="Control" parent="UI/Root" unique_id=118751373]
 unique_name_in_owner = true
 process_mode = 3
 layout_mode = 1
