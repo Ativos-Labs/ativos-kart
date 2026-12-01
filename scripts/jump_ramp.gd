@@ -18,6 +18,9 @@ var height := 1.4
 var launch_angle := 0.38
 ## Rampa de asa-delta: o kart decola alto e plana (veja Kart._open_glider).
 var glider := false
+## Velocidade mínima de decolagem (fração da máxima do kart; 0 = sem mínimo): rampas com
+## vão (TrackRamp.gap).
+var min_launch := 0.0
 
 
 func _ready() -> void:

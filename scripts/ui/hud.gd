@@ -447,6 +447,16 @@ func set_place(place: int, total: int) -> void:
 ## Câmera debaixo d'água: a tela puxa para `water` (a cor da névoa da água). Ao entrar,
 ## a tela ondula forte e acalma (SPLASH_TIME); ao sair, fica molhada e seca (WET_TIME).
 ## `instant`: sem as transições (o warm-up da corrida).
+## Quanto a tela d'água puxa para a cor da água e escurece as bordas (padrão do shader:
+## 0,42 e 0,9).
+func set_underwater_look(tint_amount: float, vignette: float) -> void:
+	if _underwater == null:
+		return
+	var mat := _underwater.material as ShaderMaterial
+	mat.set_shader_parameter("tint_amount", tint_amount)
+	mat.set_shader_parameter("vignette", vignette)
+
+
 func set_underwater(on: bool, water := Color(0.06, 0.52, 0.66), instant := false) -> void:
 	if _underwater == null or _is_underwater == on:
 		return

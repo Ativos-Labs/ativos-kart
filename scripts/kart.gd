@@ -347,6 +347,10 @@ var pit_center := Vector4.INF
 ## Altura (global) da água da pista: abaixo dela o kart fica submerso (-INF = sem água).
 var water_level := -INF
 var underwater := false
+## Aquário: dentro do túnel de vidro o kart anda seco mesmo abaixo da superfície (a
+## corrida define com Track.is_dry). Os respingos saem no kart, e não lá na superfície.
+var dry := false
+var _aquarium := false
 ## Andando no baixio da praia (Surface.AGUA_RASA).
 var _in_shallows := false
 ## Pulinho de duna pedido pela corrida (aplicado no próximo passo de física).
@@ -772,8 +776,11 @@ func crest_hop() -> void:
 
 ## A pista tem água em `level` (altura global): o kart passa a ficar submerso abaixo
 ## dela (bolhas, gravidade menor) e respinga ao entrar e sair.
-func set_water_level(level: float) -> void:
+func set_water_level(level: float, aquarium := false) -> void:
 	water_level = level
+	_aquarium = aquarium
+	# Aquário: larga seco, dentro do túnel.
+	dry = aquarium
 	if water_fx == null:
 		water_fx = KartWaterFx.new()
 		add_child(water_fx)
@@ -793,17 +800,22 @@ func _update_water() -> void:
 		splashed.emit(shallow)
 	if water_fx:
 		water_fx.set_spray(shallow and is_on_floor() and absf(speed) > SHALLOW_SPRAY_SPEED, absf(speed) / maxf(max_speed, 1.0))
-	var now := global_position.y + UNDERWATER_DEPTH * KartScale.ITEMS < water_level and not shallow
+	var now := global_position.y + UNDERWATER_DEPTH * KartScale.ITEMS < water_level and not shallow and not dry
 	# Curva inclinada: a borda de baixo pode ficar abaixo do nível da água (o chão afunda
 	# junto), mas ali não tem água — senão o kart entraria e sairia dela a cada volta.
-	if ground_up != Vector3.UP:
+	# (No aquário a água é só nas câmaras abertas, com ou sem curva inclinada.)
+	if ground_up != Vector3.UP and not _aquarium:
 		now = false
 	if now == underwater:
 		return
 	underwater = now
 	if water_fx:
 		water_fx.set_underwater(now)
-		water_fx.burst(Vector3(global_position.x, water_level, global_position.z))
+		if _aquarium:
+			# Passou pela comporta de uma câmara aberta: a cortina de bolhas é ali.
+			water_fx.burst(global_position + _up * 0.6 * KartScale.ITEMS)
+		else:
+			water_fx.burst(Vector3(global_position.x, water_level, global_position.z))
 	splashed.emit(now)
 
 
@@ -1800,6 +1812,13 @@ func _launch(ramp: JumpRamp, horizontal: Vector3) -> Vector3:
 		horizontal = horizontal.rotated(Vector3.UP, -fix)
 	# A subida não rouba velocidade: decola com a velocidade do kart.
 	horizontal = horizontal.normalized() * maxf(horizontal.length(), absf(speed))
+	if ramp.min_launch > 0.0:
+		# Rampa com vão (buraco depois da borda): quem chega devagar decola com pelo menos
+		# essa fração da velocidade máxima, senão cairia no buraco.
+		var least := max_speed * speed_multiplier * ramp.min_launch
+		if absf(speed) < least:
+			speed = least
+			horizontal = (horizontal.normalized() if horizontal.length_squared() > 0.01 else dir) * least
 	# A subida é dividida pela classe de velocidade: o tempo no ar fica o mesmo e o
 	# pulo só fica mais comprido (no 150cc com turbo ainda cai na reta depois da rampa).
 	_vertical = horizontal.dot(dir) * tan(ramp.launch_angle) / maxf(speed_class, 0.1)

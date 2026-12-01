@@ -47,6 +47,13 @@ func build(preview: bool) -> void:
 	_outside = track.road_width * 0.5 + track.shoulder_width + track.wall_thickness
 	var start := track.get_point_at(0.0)
 	_start = Vector2(start.x, start.z)
+	if track.aquarium_track:
+		# Fundo do mar: a arquibancada fica dentro da cúpula da estação de largada; em
+		# volta, túnel de vidro, cidades submersas e bichos (nada de árvores, grama nem
+		# balões).
+		_build_grandstand()
+		TrackAquarium.new(track, terrain, root).build_landmarks(_reserved, preview)
+		return
 	# O estádio tem o anel de arquibancadas dele (track_stadium.gd).
 	if not track.stadium_track:
 		_build_grandstand()

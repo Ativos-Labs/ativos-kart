@@ -70,6 +70,40 @@ extends Resource
 		emit_changed()
 
 
+@export_group("Vão")
+## Buraco depois da borda: `gap` m sem pista (sem asfalto, muretas nem colisão) que o pulo
+## atravessa, e do outro lado uma rampa de pouso descendo `landing_height` m em
+## `landing_length` m. Quem cai no buraco volta para a pista do outro lado (como no vale).
+## Com vão, todo kart decola com pelo menos GAP_MIN_LAUNCH da velocidade máxima.
+@export_range(0.0, 80.0, 0.5) var gap := 0.0:
+	set(value):
+		gap = value
+		emit_changed()
+@export_range(0.0, 40.0, 0.5) var landing_length := 14.0:
+	set(value):
+		landing_length = value
+		emit_changed()
+@export_range(0.0, 3.0, 0.05) var landing_height := 1.6:
+	set(value):
+		landing_height = value
+		emit_changed()
+## Cava uma fenda no chão embaixo do vão (deixe desligado quando a pista já passa alta,
+## em cima de ponte: o chão lá embaixo já é o buraco).
+@export var trench := true:
+	set(value):
+		trench = value
+		emit_changed()
+## Comprimento (m, para cada lado do vão) da fenda cavada no chão.
+@export_range(10.0, 150.0, 1.0) var trench_reach := 50.0:
+	set(value):
+		trench_reach = value
+		emit_changed()
+
+## Velocidade mínima (fração da máxima) na decolagem de uma rampa com vão: quem chega
+## devagar (batido, saindo de uma rodada) ainda atravessa o buraco.
+const GAP_MIN_LAUNCH := 1.05
+
+
 ## Formato da subida: altura (0..1) na fração `t` do comprimento. Cúbica que sai
 ## rente ao asfalto (inclinação 0) e chega na borda com a inclinação pedida.
 ## O fator `k` fica entre 1,5 e 3 para a rampa só curvar para cima.

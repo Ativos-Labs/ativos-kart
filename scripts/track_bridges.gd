@@ -89,7 +89,9 @@ func build(_preview: bool) -> void:
 				_build_piers(solid, from, to, 16.0)
 		if not viaduct:
 			_build_banners(node, from, to)
-		solid.commit(node, "Estrutura")
+		# Aquário: o elevado fica dentro do túnel (o casco cobre), e tudo o que fica rente
+		# embaixo do asfalto vazava sombra em manchas escuras por cima dele.
+		solid.commit(node, "Estrutura", not track.aquarium_track)
 		thin.commit(node, "Cabos", false)
 
 
@@ -110,6 +112,17 @@ func _mat(key: String) -> Material:
 				m = TrackScenery.color_material(Color(0.16, 0.06, 0.3), 0.5)
 			"trim":
 				m = TrackCity.neon_material(2.4)
+		_mats[key] = m
+		return m
+	if track.aquarium_track and key in ["concrete", "pier", "trim"]:
+		# Elevado do aquário: aço azul-ardósia e o friso aceso em ciano.
+		match key:
+			"concrete":
+				m = TrackScenery.color_material(Color(0.3, 0.35, 0.42), 0.5, 0.4)
+			"pier":
+				m = TrackScenery.color_material(Color(0.26, 0.3, 0.36), 0.55, 0.35)
+			"trim":
+				m = TrackAquarium.glow_material(TrackAquarium.CYAN, 2.2)
 		_mats[key] = m
 		return m
 	match key:
@@ -226,9 +239,12 @@ func _strip(md: Track.MeshData, i0: int, i1: int, a: Vector2, b: Vector2, n: Vec
 	for i in range(i0, i1 + 1):
 		var s := track.samples[i]
 		var r := track.rights[i]
-		var nn := (r * n.x + Vector3.UP * n.y).normalized()
-		md.add_vertex(s + r * a.x + Vector3.UP * a.y, nn, Vector2(0.0, track.distances[i]))
-		md.add_vertex(s + r * b.x + Vector3.UP * b.y, nn, Vector2(1.0, track.distances[i]))
+		# "Cima" da pista: deita junto nas curvas inclinadas (senão o tabuleiro sai de
+		# baixo do asfalto e a sombra dele vaza por cima).
+		var u := track.up_at_index(i)
+		var nn := (r * n.x + u * n.y).normalized()
+		md.add_vertex(s + r * a.x + u * a.y, nn, Vector2(0.0, track.distances[i]))
+		md.add_vertex(s + r * b.x + u * b.y, nn, Vector2(1.0, track.distances[i]))
 	for k in i1 - i0:
 		var v := base + k * 2
 		md.add_tri(v, v + 1, v + 2, md.normals[v])
@@ -238,12 +254,13 @@ func _strip(md: Track.MeshData, i0: int, i1: int, a: Vector2, b: Vector2, n: Vec
 func _cap(md: Track.MeshData, i: int, facing: Vector3, lip: float) -> void:
 	var s := track.samples[i]
 	var r := track.rights[i]
+	var u := track.up_at_index(i)
 	var top := -0.05
 	var bottom := -DECK_THICKNESS
-	var a := md.add_vertex(s - r * lip + Vector3.UP * top, facing, Vector2(0, 0))
-	var b := md.add_vertex(s + r * lip + Vector3.UP * top, facing, Vector2(1, 0))
-	var c := md.add_vertex(s - r * lip + Vector3.UP * bottom, facing, Vector2(0, 1))
-	var d := md.add_vertex(s + r * lip + Vector3.UP * bottom, facing, Vector2(1, 1))
+	var a := md.add_vertex(s - r * lip + u * top, facing, Vector2(0, 0))
+	var b := md.add_vertex(s + r * lip + u * top, facing, Vector2(1, 0))
+	var c := md.add_vertex(s - r * lip + u * bottom, facing, Vector2(0, 1))
+	var d := md.add_vertex(s + r * lip + u * bottom, facing, Vector2(1, 1))
 	md.add_tri(a, b, c, facing)
 	md.add_tri(b, d, c, facing)
 
@@ -263,10 +280,16 @@ func _build_deck(node: Node3D, i0: int, i1: int, viaduct: bool) -> void:
 	var deck := MeshInstance3D.new()
 	deck.name = "Tabuleiro"
 	deck.mesh = body.to_mesh(_mat("stone") if viaduct else _mat("concrete"))
+	if track.aquarium_track:
+		# Dentro do túnel o casco já cobre o tabuleiro; a sombra dele (e a do friso e da
+		# lateral), rente ao asfalto, vazava em manchas escuras nas curvas inclinadas.
+		deck.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.add_child(deck)
 	for part in [[trim, _mat("stone") if viaduct else _mat("trim")], [fascia, _mat("stone") if viaduct else _mat("fascia")]]:
 		var mi := MeshInstance3D.new()
 		mi.mesh = (part[0] as Track.MeshData).to_mesh(part[1])
+		if track.aquarium_track:
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		node.add_child(mi)
 
 
@@ -278,9 +301,19 @@ func _build_abutment(batch: Batch, i: int, inward: float, material: Material) ->
 	var bottom := _ground_under(fi) - 2.5
 	if top - bottom < 0.4:
 		return
+	var c := _pos(fi, 0.0, 0.0)
+	if track.aquarium_track:
+		# Aquário: a ponta do elevado na beira de um vão de rampa fica em balanço sobre o
+		# buraco (sem o paredão até o chão), e nenhum paredão cai em cima de outro trecho.
+		var n := track.samples.size()
+		var out := (i - int(signf(inward)) * 2 + n) % n
+		if track.is_gap(out) or track.is_gap((i - int(signf(inward)) + n) % n) or _blocks_road(c, fi):
+			return
+		# Na curva inclinada a caixa (sempre de nível) furava o lado de baixo do asfalto.
+		if track.has_banks() and absf(track.bank_angles[clampi(int(fi), 0, n - 1)]) > 0.12:
+			return
 	var box := BoxMesh.new()
 	box.size = Vector3((_outer + LIP) * 2.0, top - bottom, 3.0)
-	var c := _pos(fi, 0.0, 0.0)
 	batch.add(box, Transform3D(_track_basis(fi), Vector3(c.x, (top + bottom) * 0.5, c.z)), material)
 
 
@@ -308,8 +341,18 @@ func _build_piers(batch: Batch, from: int, to: int, spacing: float) -> void:
 		var cols: Array[Vector3] = []
 		var blocked := false
 		var low := INF
+		# Aquário: na curva inclinada (e no parafuso) a coluna do lado que sobe
+		# atravessaria a pista: fica só a do lado de baixo, sem a viga.
+		var bank := 0.0
+		if track.aquarium_track and track.has_banks():
+			bank = track.bank_angles[clampi(int(fi), 0, track.samples.size() - 1)]
+		var banked := absf(bank) > 0.12
 		for side: float in [-1.0, 1.0]:
+			if banked and side == signf(bank):
+				continue
 			var p := _pos(fi, side * col_lat, 0.0)
+			if banked:
+				top = minf(top, p.y - DECK_THICKNESS - 1.2)
 			if _blocks_road(p, fi):
 				blocked = true
 			low = minf(low, terrain.height_at(p.x, p.z))
@@ -326,6 +369,8 @@ func _build_piers(batch: Batch, from: int, to: int, spacing: float) -> void:
 		cyl.rings = 1
 		for p in cols:
 			batch.add(cyl, Transform3D(Basis(), Vector3(p.x, bottom + h * 0.5, p.z)), _mat("pier"))
+		if banked:
+			continue
 		var cap := BoxMesh.new()
 		cap.size = Vector3(col_lat * 2.0 + 2.6, 1.0, 2.4)
 		var c := _pos(fi, 0.0, 0.0)

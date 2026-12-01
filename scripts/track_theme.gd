@@ -67,6 +67,25 @@ static func city_terrain_params() -> Dictionary:
 	}
 
 
+## Fundo do mar do aquário (Track.aquarium_track), por cima de terrain_params(CAMPO): o
+## chão todo fica debaixo d'água (abaixo de `water_level`), então a "areia da beira"
+## cobre tudo — areia clara azulada, um pouco mais clara perto da pista — com rochas
+## escuras nas encostas e a luz do sol dançando em qualquer profundidade.
+static func aquarium_terrain_params() -> Dictionary:
+	return {
+		"sand": Color(0.72, 0.7, 0.6), "sand_band": 0.5,
+		"mowed_light": Color(0.8, 0.77, 0.66), "mowed_dark": Color(0.74, 0.71, 0.6), "stripe_strength": 0.0,
+		"grass_a": Color(0.7, 0.68, 0.58), "grass_b": Color(0.76, 0.73, 0.62), "grass_dark": Color(0.6, 0.58, 0.5),
+		"rock": Color(0.34, 0.4, 0.44), "rock_dark": Color(0.17, 0.21, 0.26), "rock_slope": 0.32,
+		"snow_height": 9999.0, "caustic_strength": 0.28, "caustic_max_depth": 9999.0,
+	}
+
+
+## Névoa com a câmera dentro d'água nas câmaras abertas do aquário: azul de mar fundo.
+static func aquarium_underwater_fog() -> Color:
+	return Color(0.12, 0.5, 0.72)
+
+
 ## Água do canal da cidade: escura, com o brilho da lua.
 static func city_water_params() -> Dictionary:
 	return {"shallow_color": Color(0.05, 0.3, 0.42), "deep_color": Color(0.02, 0.05, 0.16), "depth_range": 5.0,

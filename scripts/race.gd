@@ -367,7 +367,7 @@ func _add_racer(character: CharacterData, kart_data: KartData, slot_index: int, 
 		# ainda leva o farol para enxergar a pista.
 		k.add_night_lights(slot != null)
 	if track.has_water_sections():
-		k.set_water_level(track.global_position.y + track.water_level)
+		k.set_water_level(track.global_position.y + track.water_level, track.aquarium_track)
 	k.obstacle_hit.connect(_on_obstacle_hit.bind(k))
 	var row := slot_index >> 1
 	var column := slot_index % 2
@@ -824,6 +824,8 @@ func _update_racer(r: Racer, delta: float, lead: float) -> void:
 		k.ground_up = track.global_basis * track.get_up_at(along)
 	k.is_offroad = absf(lateral) > track.road_width * 0.5 + 0.4
 	k.surface = track.surface_at(index, lateral)
+	if track.aquarium_track:
+		k.dry = track.is_dry(index)
 	# Asa-delta: passou da beira do outro lado do vale, desce para pousar logo ali.
 	if k.gliding and not k.is_glide_landing() and not track.gap_spans.is_empty():
 		var past := track.past_gap(index)
@@ -1340,17 +1342,18 @@ func _setup_underwater_view() -> void:
 	# religar o que estava desligado quando a corrida começou.
 	if base.has_meta(GraphicsQuality.META):
 		env.set_meta(GraphicsQuality.META, base.get_meta(GraphicsQuality.META))
-	var tint := TrackTheme.underwater_fog(track.scenery)
+	var tint := track.underwater_fog_color()
 	env.fog_enabled = true
 	env.fog_light_color = tint
 	env.fog_light_energy = 1.0
 	env.fog_sun_scatter = 0.0
-	env.fog_density = UNDERWATER_FOG
+	# Aquário: o mar aberto das câmaras é limpo e claro (dá para ver onde o pulo vai cair).
+	env.fog_density = UNDERWATER_FOG * (0.13 if track.aquarium_track else 1.0)
 	env.fog_aerial_perspective = 0.0
 	env.fog_sky_affect = 1.0
 	env.adjustment_enabled = true
 	env.adjustment_saturation = base.adjustment_saturation * 0.9
-	env.adjustment_brightness = 0.9
+	env.adjustment_brightness = 1.15 if track.aquarium_track else 0.9
 	env.adjustment_contrast = 1.05
 	_underwater_tint = tint
 	_underwater_env = env
@@ -1370,7 +1373,13 @@ func _update_underwater_view(r: Racer) -> void:
 	# perto da câmera corta a superfície (metade da tela via o fundo sem a névoa) e,
 	# entre a superfície e a face de baixo dela, nenhuma das duas aparece (cada uma só é
 	# desenhada de um lado) e o fundo ficava todo à vista, sem névoa.
-	_set_underwater(r, cam.global_position.y < _water_y + UNDERWATER_MARGIN)
+	var below := cam.global_position.y < _water_y + UNDERWATER_MARGIN
+	if below and track.aquarium_track:
+		# Aquário: só nas câmaras abertas (no túnel de vidro a câmera fica no seco). A
+		# câmera vem atrás do kart: vale o trecho onde ela está.
+		var local := track.to_local(cam.global_position)
+		below = not track.is_dry(track.get_closest_index(local, r.index, 12))
+	_set_underwater(r, below)
 
 
 ## Liga/desliga o que o jogador vê debaixo d'água: o ambiente com a névoa da água, a
@@ -1381,6 +1390,9 @@ func _set_underwater(r: Racer, below: bool, instant := false) -> void:
 	if cam.environment != env:
 		cam.environment = env
 	if r.hud:
+		if track.aquarium_track:
+			# Aquário: a tela d'água tinge e escurece bem menos (o mar das câmaras é claro).
+			r.hud.set_underwater_look(0.2, 0.35)
 		r.hud.set_underwater(below, _underwater_tint, instant)
 	if below and r.motes == null:
 		r.motes = UnderwaterMotes.new()

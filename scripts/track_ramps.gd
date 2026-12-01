@@ -38,6 +38,8 @@ func build() -> void:
 	for ramp in track.ramps:
 		if ramp != null:
 			_build_ramp(ramp)
+			if ramp.gap > 0.0 and ramp.landing_length > 0.0 and ramp.landing_height > 0.0:
+				_build_landing(ramp)
 
 
 func _build_ramp(ramp: TrackRamp) -> void:
@@ -160,6 +162,7 @@ func _build_ramp(ramp: TrackRamp) -> void:
 		body.height = ramp.height
 		body.launch_angle = ramp.lip_angle()
 		body.glider = ramp.glider
+		body.min_launch = TrackRamp.GAP_MIN_LAUNCH if ramp.gap > 0.0 else 0.0
 		root_node.add_child(body)
 
 		if ramp.turbo:
@@ -180,6 +183,89 @@ func _build_ramp(ramp: TrackRamp) -> void:
 		_build_guard_walls(start - GUARD_BEFORE, lip_dist + ramp.glide_distance, GLIDE_GUARD_HEIGHT)
 	else:
 		_build_guard_walls(start - GUARD_BEFORE, lip_dist + GUARD_AFTER, GUARD_HEIGHT)
+
+
+## Rampa de pouso do outro lado do vão: começa `landing_height` m acima da pista, com a
+## face reta virada para o buraco, e desce suave até o asfalto em `landing_length` m.
+## De mureta a mureta, só chão (não lança ninguém).
+func _build_landing(ramp: TrackRamp) -> void:
+	var start := wrapf(ramp.at, 0.0, 1.0) * track.length + ramp.gap
+	var half := track.road_width * 0.5 + track.shoulder_width - 0.05
+	var steps := maxi(4, ceili(ramp.landing_length / STEP))
+	var mid := PackedVector3Array()
+	var rights := PackedVector3Array()
+	for i in steps + 1:
+		var t := float(i) / steps
+		var d := start + ramp.landing_length * t
+		var r := track.get_direction_at(d).cross(Vector3.UP).normalized()
+		mid.append(track.get_point_at(d) + Vector3.UP * ramp.landing_height * (1.0 - smoothstep(0.0, 1.0, t)))
+		rights.append(r)
+	var md := Track.MeshData.new()
+	var top_color := Color(1.0, 0.0, 0.0)
+	var lip_color := Color(0.0, 0.0, 1.0)
+	var base := md.verts.size()
+	for i in steps + 1:
+		var along := (mid[mini(i + 1, steps)] - mid[maxi(i - 1, 0)]).normalized()
+		var n := rights[i].cross(along).normalized()
+		var v := ramp.landing_length * (1.0 - float(i) / steps)
+		md.add_vertex(mid[i] - rights[i] * half, n, Vector2(0.0, v))
+		md.add_vertex(mid[i] + rights[i] * half, n, Vector2(1.0, v))
+		md.colors.append_array([top_color, top_color])
+	for i in steps:
+		var a := base + i * 2
+		md.add_tri(a, a + 1, a + 2, md.normals[a])
+		md.add_tri(a + 1, a + 3, a + 2, md.normals[a])
+	# Laterais retas (encostadas nas muretas) e a face virada para o buraco.
+	for side: float in [-1.0, 1.0]:
+		base = md.verts.size()
+		for i in steps + 1:
+			var top := mid[i] + rights[i] * side * half
+			var h := ramp.landing_height * (1.0 - smoothstep(0.0, 1.0, float(i) / steps))
+			md.add_vertex(top, rights[i] * side, Vector2(0.0, 0.0))
+			md.add_vertex(top + Vector3.DOWN * (h + 0.6), rights[i] * side, Vector2(h, 0.0))
+			md.colors.append_array([lip_color, lip_color])
+		for i in steps:
+			var a := base + i * 2
+			md.add_tri(a, a + 1, a + 2, md.normals[a])
+			md.add_tri(a + 1, a + 3, a + 2, md.normals[a])
+	var back := -track.get_direction_at(start)
+	back.y = 0.0
+	back = back.normalized()
+	var foot := Vector3.DOWN * (ramp.landing_height + 2.0)
+	base = md.verts.size()
+	for p: Vector3 in [mid[0] - rights[0] * half + foot, mid[0] - rights[0] * half, mid[0] + rights[0] * half,
+			mid[0] + rights[0] * half + foot]:
+		md.add_vertex(p, back, Vector2.ZERO)
+		md.colors.append(lip_color)
+	md.add_tri(base, base + 1, base + 2, back)
+	md.add_tri(base, base + 2, base + 3, back)
+	var mat := ShaderMaterial.new()
+	mat.shader = RAMP_SHADER
+	mat.set_shader_parameter("ramp_length", ramp.landing_length)
+	mat.set_shader_parameter("ramp_width", half * 2.0)
+	mat.set_shader_parameter("turbo", false)
+	mat.set_shader_parameter("glider", false)
+	mat.set_shader_parameter("logo", LOGO_ICON)
+	mat.set_shader_parameter("logo_aspect", float(LOGO_ICON.get_width()) / LOGO_ICON.get_height())
+	var mi := MeshInstance3D.new()
+	mi.name = "RampaDePouso"
+	mi.mesh = md.to_mesh(mat)
+	root.add_child(mi)
+	if not track.with_collision:
+		return
+	var faces := _solid_faces(md.collision_faces())
+	var root_node := root
+	track.physics_job(func() -> void:
+		var shape := ConcavePolygonShape3D.new()
+		shape.backface_collision = true
+		shape.set_faces(faces)
+		var body := StaticBody3D.new()
+		body.name = "RampaDePousoColisao"
+		body.add_to_group("road")
+		var col := CollisionShape3D.new()
+		col.shape = shape
+		body.add_child(col)
+		root_node.add_child(body))
 
 
 ## Paredes invisíveis em cima das muretas no trecho do pulo (só colisão), com `height`
