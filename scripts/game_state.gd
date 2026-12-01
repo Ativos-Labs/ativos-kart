@@ -141,6 +141,11 @@ var music: MusicPlayer
 ## rodar pelo editor (build de debug), com `-- --dev` na linha de comando ou com `?dev`
 ## no endereço da versão web.
 var dev_mode := false
+## Demonstração (o menu ficou parado): uma corrida só com o computador, que volta ao
+## menu com qualquer botão (`start_demo` / `end_demo`).
+var demo_active := false
+## O que o jogador tinha escolhido antes da demonstração (volta no `end_demo`).
+var _demo_backup := {}
 
 ## Kart e piloto do J1.
 var selected_kart_index: int:
@@ -280,6 +285,50 @@ func _exit_tree() -> void:
 	GliderVisual.clear_cache()
 	TrackCoins.clear_cache()
 	TrackTheme.clear_cache()
+
+
+## Demonstração: corrida avulsa numa pista sorteada, com piloto, kart e asa sorteados
+## e todos pilotados pelo computador (Race). As escolhas do jogador ficam guardadas.
+func start_demo() -> void:
+	if demo_active or _changing_scene:
+		return
+	_demo_backup = {
+		"mode": mode, "grand_prix": grand_prix, "cpu_enabled": cpu_enabled, "players": players,
+		"selected_track_index": selected_track_index, "laps": laps,
+	}
+	demo_active = true
+	mode = Mode.VERSUS
+	grand_prix = null
+	cpu_enabled = true
+	var slot := PlayerSlot.new()
+	var playable: Array[int] = []
+	for i in characters.size():
+		if not characters[i].locked and characters[i].model_scene:
+			playable.append(i)
+	slot.character_index = playable.pick_random() if not playable.is_empty() else 0
+	slot.kart_index = randi() % karts.size()
+	slot.glider_index = randi() % gliders.size()
+	players = [slot]
+	_tinted.clear()
+	selected_track_index = randi() % tracks.size()
+	laps = tracks[selected_track_index].laps
+	goto_scene(SCENE_RACE)
+
+
+## Sai da demonstração: devolve as escolhas do jogador e volta ao menu principal.
+func end_demo() -> void:
+	if not demo_active or _changing_scene:
+		return
+	demo_active = false
+	mode = _demo_backup.mode
+	grand_prix = _demo_backup.grand_prix
+	cpu_enabled = _demo_backup.cpu_enabled
+	players = _demo_backup.players
+	selected_track_index = _demo_backup.selected_track_index
+	laps = _demo_backup.laps
+	_demo_backup = {}
+	_tinted.clear()
+	goto_scene(SCENE_MAIN_MENU)
 
 
 ## Fecha o jogo (use no lugar de `get_tree().quit()`).

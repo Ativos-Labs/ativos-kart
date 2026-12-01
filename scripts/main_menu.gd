@@ -17,6 +17,10 @@ extends Node
 @onready var controls_panel: ControlsPanel = %ControlsPanel
 @onready var options_panel: OptionsPanel = %OptionsPanel
 
+## Quanto tempo (s) parado no menu, sem apertar nada, até começar a demonstração.
+const IDLE_DEMO_TIME := 30.0
+var _idle := 0.0
+
 
 func _ready() -> void:
 	play_button.pressed.connect(func(): GameState.goto_scene(GameState.SCENE_MODE_SELECT))
@@ -86,6 +90,21 @@ func _dev_quick_race(i: int) -> void:
 	GameState.laps = data.laps
 	Sfx.play(self, &"go", -10.0)
 	GameState.goto_scene(GameState.SCENE_RACE)
+
+
+func _process(delta: float) -> void:
+	_idle += delta
+	if _idle >= IDLE_DEMO_TIME:
+		_idle = -INF
+		GameState.start_demo()
+
+
+## Qualquer coisa que o jogador faça zera a contagem para a demonstração.
+func _input(event: InputEvent) -> void:
+	if event is InputEventJoypadMotion and absf(event.axis_value) < 0.3:
+		return
+	if _idle >= 0.0:
+		_idle = 0.0
 
 
 func _animate_intro() -> void:

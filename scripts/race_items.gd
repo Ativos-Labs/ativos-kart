@@ -233,7 +233,8 @@ func _physics_process(delta: float) -> void:
 			_update_celer(h, delta, racing)
 		if not racing or h.racer.finished:
 			continue
-		if h.is_human():
+		# Na demonstração o "jogador" também é do computador (Race.Racer.ai).
+		if h.is_human() and h.racer.ai == null:
 			if Input.is_action_just_pressed(h.racer.slot.action(&"usar_item")):
 				if h.celer > 0.0:
 					_celer_jet(h)
