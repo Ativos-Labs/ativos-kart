@@ -446,6 +446,9 @@ var shrink_time := 0.0
 ## Juridiquês: segundos com a visão coberta de tinta. O jogador vê a tinta no HUD; o
 ## piloto do computador ziguezagueia e alivia o pé (KartAI).
 var blind_time := 0.0
+## Modo dev (DevPanel, V): nenhum item nem armadilha pega este kart (para olhar a pista
+## com calma).
+var dev_invincible := false
 ## Altura extra do modelo (m): o foguete da RPV passa embaixo dele.
 var visual_lift := 0.0
 ## Tamanho do modelo (1 = normal; mola até SHRINK_SCALE e de volta, com um balanço).
@@ -1634,7 +1637,7 @@ func is_judged() -> bool:
 
 ## Nada o atinge agora (ofício da Superpreferência ou Trânsito em julgado)?
 func is_immune() -> bool:
-	return is_super() or judged_time > 0.0
+	return is_super() or judged_time > 0.0 or dev_invincible
 
 
 # --- Superpreferência ----------------------------------------------------------------

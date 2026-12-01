@@ -213,7 +213,8 @@ tecla à esquerda do **1** (no Mac o F1 pede o `fn`) abre o painel (`DevPanel`, 
   ataques miram em você (a PEC cai em você mesmo sem você ser o líder, a calculadora corrige
   o voo no ar) e as armadilhas caem na pista logo à sua frente. Na Cessão sem item, você
   ganha um carimbo e o rival o rouba logo depois.
-- **I** item infinito · **N** rivais sem itens · **T** rivais parados (alvos).
+- **I** item infinito · **N** rivais sem itens · **T** rivais parados (alvos) · **V** J1
+  invencível (nenhum item nem armadilha pega o J1: bom para olhar uma pista com calma).
 
 Usou o painel, a corrida não vale recorde. Só o J1 recebe os itens.
 
