@@ -137,7 +137,7 @@ sem rivais as caixas não dão item.
 | Item | O que faz |
 |------|-----------|
 | **Deságio** (o raio) | Todo mundo encolhe, menos você. Um **"deságio" vermelho gigante aparece no céu** (com um "−%" pequeno embaixo), um raio cai em cada rival (rodam e perdem velocidade) e eles ficam pequenos de 4,5 a 7,5 s (quem está mais na frente fica mais tempo): 20% mais lentos, leves nas batidas e com o motor fininho. Um kart grande que encosta num pequeno **amassa** ele. Se você estiver pequeno, volta ao normal. |
-| **Juridiquês** (a tinta na tela) | Cobre a visão dos rivais à frente com borrões de tinta cheios de **texto jurídico miúdo** ("Outrossim, data venia, considerando-se…") por 5 s; depois a tinta escorre e some. Quem leva fica com um "§" flutuando em cima do kart; os pilotos do computador ziguezagueiam e aliviam o pé. Usado pelo líder, pega quem vem atrás. |
+| **Juridiquês** (a tinta na tela) | Cobre a visão dos rivais à frente com borrões de tinta cheios de **texto jurídico miúdo** ("Outrossim, data venia, considerando-se…") por 5 s; depois a tinta escorre e some. Quem leva fica **todo preto de tinta** (kart e piloto, tinta brilhante escorrendo, que seca aos pedaços no fim); os pilotos do computador ziguezagueiam e aliviam o pé. Usado pelo líder, pega quem vem atrás. |
 | **Cessão de crédito** (o fantasma) | Rouba o item do rival mais perto à frente (ou atrás, se não houver ninguém à frente). **O Celerino, de fantasma, assina um contrato no ar** em cima do rival — no seu HUD aparece o contrato com cedente, cessionário, a assinatura e o carimbo "CEDIDO" — e o item muda de dono. Não rouba outra Cessão; se ninguém tiver item, o crédito vem novo (a roleta gira de novo). |
 
 **Velocidade** — usados assim que a roleta para (o slot mostra o item um instante e some):
@@ -494,7 +494,7 @@ scripts/
                         cores e ícones
   race_items.gd         Itens na corrida: sorteio, item guardado de cada kart, uso e poderes
                         (com o trilho do ofício da Superpreferência)
-  item_effects.gd       Efeitos 3D dos itens: raio, "−%" no céu, "§" de tinta, chuva de
+  item_effects.gd       Efeitos 3D dos itens: raio, "−%" no céu, kart preto de tinta, chuva de
                         moedas da Correção monetária, aura do Trânsito em julgado
   cessao_ghost.gd       Celerino-fantasma que assina o contrato da Cessão de crédito
   rpv_rocket.gd         Guia da RPV que enrola e vira foguete embaixo do kart
