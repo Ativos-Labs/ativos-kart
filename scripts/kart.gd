@@ -1655,9 +1655,9 @@ func is_immune() -> bool:
 # --- Superpreferência ----------------------------------------------------------------
 
 ## Vira o ofício: a cada passo de física `rail.call(kart, delta)` devolve onde o kart
-## está (Transform3D global, base só girando no eixo vertical). O modelo some (o ofício
-## é desenhado por ItemEffects), o corpo sai da colisão (ninguém bate nele, ele não pega
-## caixas) e drift, pulo, asa-delta e encolhimento acabam.
+## está (Transform3D global, em pé no "cima" da pista: deitado nas curvas inclinadas).
+## O modelo some (o ofício é desenhado por ItemEffects), o corpo sai da colisão (ninguém
+## bate nele, ele não pega caixas) e drift, pulo, asa-delta e encolhimento acabam.
 func start_super(rail: Callable) -> void:
 	if not is_super():
 		_super_layer = collision_layer
@@ -1718,7 +1718,12 @@ func _super_step(delta: float) -> void:
 	velocity = moved / maxf(delta, 0.0001)
 	speed = Vector2(velocity.x, velocity.z).length()
 	global_transform = xf
-	_yaw_rate = lerpf(_yaw_rate, before.signed_angle_to(get_forward(), Vector3.UP) / maxf(delta, 0.0001), 1.0 - exp(-8.0 * delta))
+	# O trilho deita nas curvas inclinadas: o "cima" do kart vai junto (get_forward e,
+	# no fim, a volta a dirigir partem dele).
+	var up := xf.basis.y.normalized()
+	_up = Vector3.UP if up.dot(Vector3.UP) > 0.9999 else up
+	up_direction = _up
+	_yaw_rate = lerpf(_yaw_rate, before.signed_angle_to(get_forward(), _up) / maxf(delta, 0.0001), 1.0 - exp(-8.0 * delta))
 	steer_input = 0.0
 	throttle_input = 1.0
 	boost_time = 0.0

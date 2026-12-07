@@ -638,11 +638,16 @@ func _super_rail(k: Kart, delta: float, h: Holder) -> Transform3D:
 	run.lateral = move_toward(run.lateral, goal, 4.5 * delta)
 	run.offset *= exp(-5.0 * delta)
 	var pos := track.global_transform * track.get_transform_at(run.along, run.lateral).origin
+	# Deita junto com as curvas inclinadas: o "cima" é o da pista ali (Vector3.UP fora
+	# delas), como o do kart andando (Kart._follow_ground_up).
+	var up := (track.global_basis * track.get_up_at(run.along)).normalized()
+	if up.dot(Vector3.UP) > 0.9999:
+		up = Vector3.UP
 	var fwd := track.global_basis * track.get_direction_at(run.along + 2.0)
-	fwd.y = 0.0
+	fwd -= up * fwd.dot(up)
 	if fwd.length_squared() < 0.0001:
 		fwd = k.get_forward()
-	return Transform3D(Basis.looking_at(fwd.normalized(), Vector3.UP), pos + run.offset + Vector3.UP * 0.02)
+	return Transform3D(Basis.looking_at(fwd.normalized(), up), pos + run.offset + up * 0.02)
 
 
 func _update_super(h: Holder, delta: float) -> void:

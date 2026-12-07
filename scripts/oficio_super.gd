@@ -3,7 +3,8 @@ extends Node3D
 ## Superpreferência em 3D: o kart vira um ofício gigante (folha A4 de 3 m) voando baixo
 ## como um tapete, ondulando (shaders/oficio.gdshader). Ele nasce do tamanho do kart,
 ## cresce, e o carimbo PRIORIDADE bate em cima. No fim a folha sobe girando e some, e o
-## kart reaparece. Inclina com a subida/descida e com as curvas.
+## kart reaparece. Inclina com a subida/descida e com as curvas, e deita junto com as
+## curvas inclinadas da pista (o kart, pai dela, deita no trilho).
 ## Montado uma vez (ItemEffects): só uma Superpreferência por vez na pista.
 
 const SHADER := preload("res://shaders/oficio.gdshader")
@@ -123,9 +124,9 @@ func _physics_process(delta: float) -> void:
 		_park()
 		return
 	# Bico acompanha a subida/descida; inclina para dentro das curvas.
-	var v := _kart.velocity
-	var flat := Vector2(v.x, v.z).length()
-	var pitch := clampf(atan2(v.y, maxf(flat, 4.0)), -0.35, 0.35)
+	# No espaço do kart (deitado nas curvas inclinadas, veja Kart._super_step).
+	var v := _kart.global_basis.inverse() * _kart.velocity
+	var pitch := clampf(atan2(v.y, maxf(Vector2(v.x, v.z).length(), 4.0)), -0.35, 0.35)
 	var roll := clampf(_kart.get_yaw_rate() * 0.12, -0.3, 0.3)
 	var k := 1.0 - exp(-8.0 * delta)
 	_pitch = lerpf(_pitch, pitch, k)
