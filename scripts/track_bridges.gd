@@ -56,6 +56,10 @@ func _init(p_track: Track, p_terrain: TrackTerrain, p_root: Node3D) -> void:
 
 
 func build(_preview: bool) -> void:
+	if track.office_track:
+		# Escritório: bancada de mesas no alto e rampas de papelão em pilhas de livros.
+		TrackOffice.new(track, terrain, root).build_bridges()
+		return
 	_outer = track.road_width * 0.5 + track.shoulder_width + track.wall_thickness
 	_step = track.length / maxf(track.samples.size(), 1)
 	var count := track.samples.size()

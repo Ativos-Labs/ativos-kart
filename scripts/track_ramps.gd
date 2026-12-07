@@ -36,7 +36,7 @@ func _init(p_track: Track, p_root: Node3D) -> void:
 
 func build() -> void:
 	for ramp in track.ramps:
-		if ramp != null:
+		if ramp != null and ramp.kicker:
 			_build_ramp(ramp)
 			if ramp.gap > 0.0 and ramp.landing_length > 0.0 and ramp.landing_height > 0.0:
 				_build_landing(ramp)
@@ -162,6 +162,7 @@ func _build_ramp(ramp: TrackRamp) -> void:
 		body.height = ramp.height
 		body.launch_angle = ramp.lip_angle()
 		body.glider = ramp.glider
+		body.glide_vy = ramp.glide_launch
 		body.min_launch = TrackRamp.GAP_MIN_LAUNCH if ramp.gap > 0.0 else 0.0
 		root_node.add_child(body)
 

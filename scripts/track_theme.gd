@@ -81,6 +81,18 @@ static func aquarium_terrain_params() -> Dictionary:
 	}
 
 
+## Escritório gigante (Track.office_track), por cima de terrain_params(CAMPO): o chão é
+## um carpete cinza-azulado (as faixas de "grama aparada" viram placas de carpete).
+static func office_terrain_params() -> Dictionary:
+	return {
+		"grass_a": Color(0.34, 0.37, 0.42), "grass_b": Color(0.4, 0.43, 0.48), "grass_dark": Color(0.28, 0.3, 0.35),
+		"mowed_light": Color(0.42, 0.45, 0.5), "mowed_dark": Color(0.36, 0.39, 0.45), "stripe_strength": 0.35,
+		"sand": Color(0.4, 0.43, 0.48), "sand_band": 0.0,
+		"rock": Color(0.4, 0.42, 0.46), "rock_dark": Color(0.3, 0.32, 0.36), "rock_slope": 0.9,
+		"snow_height": 9999.0, "caustic_strength": 0.0, "shore_grass": Color(0.36, 0.39, 0.45),
+	}
+
+
 ## Névoa com a câmera dentro d'água nas câmaras abertas do aquário: azul de mar fundo.
 static func aquarium_underwater_fog() -> Color:
 	return Color(0.12, 0.5, 0.72)

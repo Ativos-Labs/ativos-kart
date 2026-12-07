@@ -1834,7 +1834,7 @@ func _launch(ramp: JumpRamp, horizontal: Vector3) -> Vector3:
 		# tempo de sobra: o voo é longo). Quem chega devagar (batido, saindo de uma
 		# rodada) decola com pelo menos GLIDE_MIN_LAUNCH da velocidade máxima: o vão de
 		# um vale sempre dá para atravessar.
-		_vertical = GLIDE_LAUNCH_VY
+		_vertical = ramp.glide_vy
 		_glide_pending = true
 		_air_expected = GLIDE_OPEN_DELAY + 1.0
 		var least := max_speed * speed_multiplier * GLIDE_MIN_LAUNCH

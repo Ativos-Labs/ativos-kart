@@ -17,6 +17,8 @@ const SNOW_BANK_SHADER := preload("res://shaders/snow_bank.gdshader")
 const SAND_ROAD_SHADER := preload("res://shaders/sand_road.gdshader")
 const SAND_BANK_SHADER := preload("res://shaders/sand_bank.gdshader")
 const BEACH_ROAD_SHADER := preload("res://shaders/beach_road.gdshader")
+const OFFICE_ROAD_SHADER := preload("res://shaders/office_paper.gdshader")
+const OFFICE_RULER_SHADER := preload("res://shaders/office_ruler.gdshader")
 ## Hieróglifos (grade 4×4, veja tools/deserto/gerar_hieroglifos.py) das pedras do Egito.
 const GLYPHS := preload("res://assets/textures/hieroglifos.png")
 ## Ruído branco dos shaders que usam noise_tex.gdshaderinc (neve, gelo e água congelada).
@@ -119,6 +121,17 @@ const BANK_STRIP_WIDTH := 1.25
 @export var aquarium_hoops := PackedVector3Array():
 	set(value):
 		aquarium_hoops = value
+		_queue_rebuild()
+## Escritório gigante (veja track_office.gd): os karts são de brinquedo correndo numa
+## sala de escritório enorme — pista de folhas de papel pautado emendadas com fita,
+## réguas no lugar das muretas, mesas, cadeiras, armários, plantas, lápis, clipes,
+## borrachas e post-its gigantes, e funcionários andando. As pontes viram a bancada de
+## mesas (no alto) e rampas de papelão em cima de pilhas de livros. Os obstáculos
+## (`obstacle_zones`) viram coisas caindo de uma mesa ao lado da pista, que um
+## funcionário pega do chão e joga de volta em cima da mesa.
+@export var office_track := false:
+	set(value):
+		office_track = value
 		_queue_rebuild()
 @export var stadium_center := Vector2.ZERO:
 	set(value):
@@ -975,9 +988,14 @@ func _sample_curve() -> void:
 	ups = PackedVector3Array()
 	bank_angles = PackedFloat32Array()
 	ground_samples = samples.duplicate()
+	if office_track:
+		# Escritório: o carpete é plano; tudo o que sobe (rampa de papelão, mesa) é móvel
+		# em cima dele.
+		for i in ground_samples.size():
+			ground_samples[i].y = 0.0
 	level_heights.resize(samples.size())
 	for i in samples.size():
-		level_heights[i] = samples[i].y
+		level_heights[i] = ground_samples[i].y
 	if not banks.is_empty():
 		_apply_banks()
 
@@ -1249,7 +1267,9 @@ func _apply_ramp_gaps() -> void:
 		for k in count:
 			var i := (int(lip / length * count) + k) % count
 			var d := fposmod(distances[i] - lip, length)
-			if d < 0.01:
+			# A primeira amostra (arredondada para baixo) costuma ficar antes da borda: d
+			# daria quase a volta inteira.
+			if d < 0.01 or d > length * 0.5:
 				continue
 			if d >= r.gap:
 				break
@@ -1339,6 +1359,19 @@ class MeshData:
 
 
 ## Faixa contínua ao longo da pista entre dois trilhos de pontos.
+## Amostras sem malha de pista (asfalto, zebras e muretas — a colisão fica): o vão e, no
+## escritório, o tampo da mesa (lá o kart anda em cima da própria mesa).
+func _hidden_mask() -> PackedByteArray:
+	if not office_track:
+		return gap_mask
+	var mask := gap_mask.duplicate()
+	mask.resize(samples.size())
+	for i in samples.size():
+		if samples[i].y >= TrackObstacles.DESK_HEIGHT - 0.1:
+			mask[i] = 1
+	return mask
+
+
 ## Com `tangent_rail`, grava tangentes (direção de U) para o relevo do shader.
 ## `colors` (uma por amostra) vai para COLOR. Não desenha os pedaços em que uma das
 ## pontas está em `skip` (padrão: o vão dos vales).
@@ -1484,7 +1517,7 @@ func _terrain_key(rivers: Array[PackedVector2Array]) -> String:
 			decoration_seed, water_level, hill_height, hill_bias, mountain_height, terrace_step, dune_cover, mountain_start, mountain_end,
 			sea_distance, river_width, river_depth, river_bank, river_valley, road_width,
 			shoulder_width, wall_thickness, sea_depth, land_spots, beach_track, stadium_track, stadium_center, stadium_radii, city_track,
-			aquarium_track])
+			aquarium_track, office_track])
 
 
 ## Chão em volta da pista. Devolve a malha (gerada aqui ou a `mesh` do cache).
@@ -1500,6 +1533,8 @@ func _build_ground(preview: bool, mesh: Mesh = null) -> Mesh:
 			params.merge(TrackTheme.city_terrain_params(), true)
 		if aquarium_track:
 			params.merge(TrackTheme.aquarium_terrain_params(), true)
+		if office_track:
+			params.merge(TrackTheme.office_terrain_params(), true)
 		for key: String in params:
 			mat.set_shader_parameter(key, params[key])
 		# Grade com células de ~2,8 m perto da pista (pistas compridas ganham mais linhas).
@@ -1512,7 +1547,8 @@ func _build_ground(preview: bool, mesh: Mesh = null) -> Mesh:
 	# O chão não projeta sombra: a malha inteira entraria em todas as cascatas de
 	# sombra do sol (centenas de milhares de triângulos) quase sem efeito visível.
 	ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	if with_collision and _is_flat():
+	if with_collision and (_is_flat() or office_track):
+		# No escritório o carpete segura quem cai da beirada da mesa (e quem erra o voo).
 		# O kart nunca sai das muretas: o chão de colisão é só um plano (grama = "offroad").
 		# Pista com subidas, mergulho ou vale usa a faixa de colisão da pista (veja
 		# _build_road): o plano atrapalharia (a pista passa abaixo dele) ou seguraria
@@ -1526,7 +1562,7 @@ func _build_ground(preview: bool, mesh: Mesh = null) -> Mesh:
 
 
 func _build_water() -> void:
-	if aquarium_track:
+	if aquarium_track or office_track:
 		# A superfície fica lá no alto: o aquário mostra só a face de baixo dela
 		# (TrackAquarium).
 		return
@@ -1619,10 +1655,11 @@ func _build_road() -> void:
 	var half := road_width * 0.5
 	var md := MeshData.new()
 	var colors := _road_colors()
-	_add_split_strip(md, -half, half, 0.0, 0.0, 1.0, true, colors)
+	var hidden := _hidden_mask()
+	_add_split_strip(md, -half, half, 0.0, 0.0, 1.0, true, colors, hidden)
 	# Laterais do asfalto (dão volume quando a pista tem subidas).
-	_add_strip(md, _offset_rail(-half, 0.0), _offset_rail(-half, -0.6), _scaled_rights(-1.0), 0.0, 0.0, true, colors)
-	_add_strip(md, _offset_rail(half, 0.0), _offset_rail(half, -0.6), _scaled_rights(1.0), 1.0, 1.0, true, colors)
+	_add_strip(md, _offset_rail(-half, 0.0), _offset_rail(-half, -0.6), _scaled_rights(-1.0), 0.0, 0.0, true, colors, hidden)
+	_add_strip(md, _offset_rail(half, 0.0), _offset_rail(half, -0.6), _scaled_rights(1.0), 1.0, 1.0, true, colors, hidden)
 	var mat := ShaderMaterial.new()
 	if snow_track:
 		mat.shader = SNOW_ROAD_SHADER
@@ -1636,6 +1673,10 @@ func _build_road() -> void:
 		mat.shader = BEACH_ROAD_SHADER
 		mat.set_shader_parameter("noise_tex", NOISE_TEXTURE)
 		mat.set_shader_parameter("soft_edge", SOFT_SAND_EDGE)
+	elif office_track:
+		# Folhas de papel pautado emendadas com fita (veja office_paper.gdshader).
+		mat.shader = OFFICE_ROAD_SHADER
+		mat.set_shader_parameter("curb_min", curb_min_width)
 	else:
 		mat.shader = ROAD_SHADER
 		mat.set_shader_parameter("curb_min", curb_min_width)
@@ -1660,7 +1701,7 @@ func _build_road() -> void:
 	mat.set_shader_parameter("track_length", length)
 	mat.set_shader_parameter("logo_texture", LOGO_ICON)
 	var road := _add_mesh(md.to_mesh(mat))
-	road.name = "Neve" if snow_track else ("Areia" if sand_track or beach_track else "Asfalto")
+	road.name = "Neve" if snow_track else ("Areia" if sand_track or beach_track else ("Papel" if office_track else "Asfalto"))
 	road.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if with_collision and not _is_flat():
 		# Pista com subidas/pontes: o chão de colisão acompanha a pista de mureta a
@@ -1701,9 +1742,13 @@ func _build_curbs() -> void:
 		mat.set_shader_parameter("color_a", Color(0.1, 0.85, 0.95))
 		mat.set_shader_parameter("color_b", Color(0.92, 0.96, 1.0))
 		mat.set_shader_parameter("glow", 0.5)
+	elif office_track:
+		# Zebras de post-it: amarelo e rosa.
+		mat.set_shader_parameter("color_a", Color(1.0, 0.86, 0.22))
+		mat.set_shader_parameter("color_b", Color(1.0, 0.45, 0.66))
 	var md := MeshData.new()
-	# Sem zebras nas dunas (nem no vão do vale).
-	var skip := gap_mask.duplicate()
+	# Sem zebras nas dunas (nem no vão do vale, nem no tampo da mesa do escritório).
+	var skip := _hidden_mask().duplicate()
 	for i in samples.size():
 		var sec := section_at(i)
 		if sec and sec.kind == TrackSection.Kind.AREIA and section_blend[i] > 0.15:
@@ -1762,7 +1807,7 @@ func _build_walls() -> void:
 	elif beach_track:
 		TrackBeach.new(self, terrain, _generated).build_fences()
 	var outer_mat := ShaderMaterial.new()
-	outer_mat.shader = WALL_SHADER
+	outer_mat.shader = OFFICE_RULER_SHADER if office_track else WALL_SHADER
 	outer_mat.set_shader_parameter("outer_side", true)
 	outer_mat.set_shader_parameter("wall_height", wall_height)
 	if city_track:
@@ -1775,7 +1820,8 @@ func _build_walls() -> void:
 		# Do lado esquerdo, quem olha da pista vê o texto andando para a frente; do
 		# direito, ao contrário — por isso o "mirror".
 		var inner_mat := ShaderMaterial.new()
-		inner_mat.shader = WALL_SHADER
+		# No escritório as muretas são réguas gigantes (office_ruler.gdshader).
+		inner_mat.shader = OFFICE_RULER_SHADER if office_track else WALL_SHADER
 		inner_mat.set_shader_parameter("mirror", -side)
 		inner_mat.set_shader_parameter("wall_height", wall_height)
 		inner_mat.set_shader_parameter("logo_icon", LOGO_ICON)
@@ -1799,9 +1845,21 @@ func _build_walls() -> void:
 		_add_strip(rest, top_out, _offset_rail(outer, wall_height - bevel), _slope_normals(side, bevel, -bevel), wall_height, wall_height - bevel)
 		_add_strip(rest, _offset_rail(outer, wall_height - bevel), _offset_rail(outer, -0.3), _scaled_rights(side), wall_height - bevel, -0.3)
 		if not snow_track and not sand_track and not beach_track:
-			var wall := _add_mesh(face.to_mesh(inner_mat))
+			var vis_face := face
+			var vis_rest := rest
+			if office_track:
+				# Em cima da mesa a mureta é invisível (só a colisão): o kart anda no tampo.
+				var hidden := _hidden_mask()
+				vis_face = MeshData.new()
+				_add_strip(vis_face, _offset_rail(inner, -0.3), _offset_rail(inner, wall_height - bevel), _scaled_rights(-side), -0.3, wall_height - bevel, false, PackedColorArray(), hidden)
+				vis_rest = MeshData.new()
+				_add_strip(vis_rest, _offset_rail(inner, wall_height - bevel), top_in, _slope_normals(side, bevel, bevel), wall_height - bevel, wall_height, false, PackedColorArray(), hidden)
+				_add_strip(vis_rest, top_in, top_out, _repeat(Vector3.UP), wall_height, wall_height, false, PackedColorArray(), hidden)
+				_add_strip(vis_rest, top_out, _offset_rail(outer, wall_height - bevel), _slope_normals(side, bevel, -bevel), wall_height, wall_height - bevel, false, PackedColorArray(), hidden)
+				_add_strip(vis_rest, _offset_rail(outer, wall_height - bevel), _offset_rail(outer, -0.3), _scaled_rights(side), wall_height - bevel, -0.3, false, PackedColorArray(), hidden)
+			var wall := _add_mesh(vis_face.to_mesh(inner_mat))
 			wall.name = "Mureta"
-			_add_mesh(rest.to_mesh(outer_mat))
+			_add_mesh(vis_rest.to_mesh(outer_mat))
 		if not with_collision:
 			continue
 		var faces := face.collision_faces()
@@ -2143,6 +2201,10 @@ func _build_start_gate() -> void:
 		# No aquário, um anel de comporta com o letreiro e luzes de largada.
 		TrackAquarium.new(self, terrain, _generated).build_start_gate(gate)
 		return
+	if office_track:
+		# No escritório, duas pilhas de livros com uma régua e a faixa de papel da marca.
+		TrackOffice.new(self, terrain, _generated).build_start_gate(gate)
+		return
 	var half := road_width * 0.5 + 1.4
 	var span := half * 2.0
 	var blue := TrackScenery.color_material(TrackScenery.BRAND_BLUE, 0.35, 0.15)
@@ -2296,7 +2358,7 @@ func _build_coins() -> void:
 	if coins_on_ramps:
 		var inner_half := road_width * 0.5 - curb_min_width - 0.1
 		for r in ramps:
-			if r == null:
+			if r == null or not r.kicker:
 				continue
 			var lip := wrapf(r.at, 0.0, 1.0) * length
 			var lateral := r.offset * (inner_half - inner_half * r.width)
@@ -2309,7 +2371,7 @@ func _build_coins() -> void:
 					for k in 3:
 						var gx := group.x + k * 6.0
 						var gp := get_transform_at(lip + gx, group.y).origin
-						var gy := base_y + TrackRamp.glide_height(gx, 27.0) + TrackCoins.KART_CENTER
+						var gy := base_y + TrackRamp.glide_height(gx, 27.0, r.glide_launch) + TrackCoins.KART_CENTER
 						points.append(Vector3(gp.x, maxf(gy, gp.y + TrackCoins.HEIGHT), gp.z))
 						dirs.append(get_direction_at(lip + gx))
 						grounds.append(gp)
@@ -2348,7 +2410,7 @@ func _build_coins() -> void:
 ## O ponto `d` (m) fica em cima da subida de alguma rampa?
 func _on_ramp(d: float) -> bool:
 	for r in ramps:
-		if r == null:
+		if r == null or not r.kicker:
 			continue
 		var to_lip := wrapf(wrapf(r.at, 0.0, 1.0) * length - d, -length * 0.5, length * 0.5)
 		if to_lip > -2.0 and to_lip < r.length + 1.0:
