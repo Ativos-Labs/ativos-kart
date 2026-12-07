@@ -33,6 +33,9 @@ const REVERSE_LOOK_SPEED := 1.5
 ## anda para a frente com ele em pé até ele subir de volta.
 const PUSH_START_SPEED := 1.0
 const REMOUNT_DISTANCE := 1.5
+## Celerino e adversários na moto: fração da perna até onde o tornozelo desce rumo à
+## pedaleira (0,84 ≈ joelho a 115°, como o dos pilotos do padrão na Motoca).
+const BIKE_FOOT_REACH := 0.84
 ## Mão direita levantada (Fila do tribunal, segurando a senha): onde fica o punho e para
 ## onde aponta o polegar (para cima: a mão fechada segura a borda de baixo da senha, em
 ## pé). Celerino: em relação ao banco (KartData.seat_position), para kart_scale 0,55.
@@ -94,6 +97,15 @@ func setup(p_kart: KartData, p_character: CharacterData) -> void:
 			driver.setup_drive(p_character.kart_scale, p_character.seat_height, p_kart.is_bike(),
 					p_character.seat_forward)
 			driver.position = p_kart.seat_position
+			var foot := p_kart.seat_foot_point if p_kart.seat_foot_point != Vector3.ZERO else p_kart.foot_point
+			if p_kart.is_bike() and foot != Vector3.ZERO:
+				# Na moto as pernas da pose de kart (esticadas para a frente, juntas) entram no
+				# tanque: elas descem por fora da carenagem, com o joelho dobrado como o dos
+				# pilotos do padrão.
+				driver.foot_target_r = foot
+				driver.foot_target_l = foot * Vector3(-1.0, 1.0, 1.0)
+				driver.foot_reach = BIKE_FOOT_REACH
+				driver.has_foot_targets = true
 		driver.rotation = Vector3(0.0, PI, 0.0)
 		if p_kart.is_bike():
 			# Empurrando de ré: em pé do lado esquerdo, entre o guidão e o selim.

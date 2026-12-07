@@ -302,6 +302,13 @@ as regras; o jogo segue assim:
 - **Painel baixo.** Nesses mesmos três os joelhos altos da `POSE_Kart` atravessariam o capô
   ou o painel: as pernas esticam por IK até `foot_point` (no `.tres` do kart, o tornozelo
   direito), com o quadril e o plano do joelho da pose (`_pose_legs_to_targets`).
+- **Pedaleira da moto.** A `POSE_Moto` dobra o joelho a 51–74° e deixa o pé embaixo do
+  quadril, no alto da carenagem (a Motoca não tem pedaleira): de lado, a perna parecia
+  curta. Na moto as pernas também vão por IK até o `foot_point` (a pedaleira, na lateral do
+  motor, 0,24 m à frente e abaixo do quadril), o que dá joelho a 115–119°, como nos karts.
+  O joelho abre para fora do plano da pose (`bike_knee_spread` 0,35) para não entrar no
+  tanque. Empurrando a moto (dando ré) o passo assume as pernas; descendo e subindo ele
+  parte do pé na pedaleira.
 - **Ossos auxiliares.** `Quadril_Meio.L/R` (os três) e `Cotovelo_Meio`/`Joelho_Meio` (Ulysses)
   levam exatamente 50% do giro da coxa, do antebraço e da canela (no Blender é uma
   restrição Copy Rotation, que o glb não leva; medido nas poses: 0,500). O `CharacterRig`
@@ -320,11 +327,14 @@ interno (180° = reto) e distância do centro do joelho ao aro.
 | Bólido | 0,836; 113°; 1,04; 113°, 16,3 cm | 0,872; 119°/117°; 1,01; 119°, 13,7 cm | 0,839; 118°; 1,00; 114°, 13,4 cm |
 | Cometa (pernas no `foot_point`) | 0,836; 143°; 1,00; 164°, 4,3 cm | 0,872; 156°/148°; 1,06; retas, 4,6 cm | 0,842; 150°; 1,06; retas, 4,7 cm |
 | Bugre (pernas no `foot_point`) | 0,836; 139°; 1,00; 132°, 7,9 cm | 0,872; 149°/140°; 1,00; 137°, 6,6 cm | 0,842; 145°; 1,01; 137°, 6,5 cm |
-| Motoca (`POSE_Moto`) | topo 0,956; 138°/153°; 1,03 | 0,959; 134°/161°; 1,06 | 0,966; 125°/132°; 1,00 |
+| Motoca (`POSE_Moto`, pés na pedaleira; 2026-11-30) | topo 0,970; 81°/84°; 1,00; joelho 115° | 0,988; 93°/94°; 1,00; 118°/119° | 0,966; 88°/90°; 1,00; 118° |
 
 O topo da cabeça é medido acima da origem do piloto (no Kart Padrão, o chão): no kart de
-referência sai igual ao documento (0,836 / 0,872 / 0,839 m). Na Motoca as manoplas ficam a
-±0,32 m do meio (a pose segura a ±0,16): os braços abrem para alcançar.
+referência sai igual ao documento (0,836 / 0,872 / 0,839 m). Na Motoca (escala 0,7 do ΔZ,
+`BIKE_FIT`) a origem do piloto fica a 0,195 m do chão: topo da cabeça a 1,16–1,18 m do
+chão (Cometa: 1,11–1,14). As manoplas ficam a ±0,225 m do meio (a pose segura a ±0,16) e
+mais perto e mais baixas que na pose: os cotovelos dobram mais que nos karts. O Rafael: topo
+0,972, cotovelos 82°/86°, joelho 115°/116°.
 
 O **Rafael** tem a mesma `POSE_Kart` e as mesmas mãos do Ulysses (pegada recalculada pelos
 pontos do documento: igual até a 4ª casa): topo da cabeça 0,836, punho a 6,1 cm da pega,
