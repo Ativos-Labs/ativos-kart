@@ -12,7 +12,8 @@ extends CanvasLayer
 ##   as armadilhas caem na pista logo à frente do J1 (RaceItems.dev_rival_use);
 ## - I: item infinito (o item usado volta para o slot);
 ## - N: rivais sem itens (as caixas não dão nada para eles);
-## - T: rivais parados, travados onde estão (alvos para os ataques).
+## - T: rivais parados, travados onde estão (alvos para os ataques);
+## - V: J1 invencível — nenhum item nem armadilha pega o J1 (para olhar a pista com calma).
 ## Usou qualquer uma dessas coisas, a corrida não vale recorde (RaceItems.dev_used).
 
 ## Teclas dos itens, na ordem de RaceItem.Kind (códigos físicos).
@@ -25,9 +26,9 @@ const MESSAGE_TIME := 5.0
 const OPEN_KEYS: Array[Key] = [KEY_F1, KEY_QUOTELEFT, KEY_SECTION]
 
 ## Opções do painel (linhas embaixo dos itens).
-enum Toggle { INFINITE, NO_AI_ITEMS, PARKED }
-const TOGGLE_KEYS: Array[Key] = [KEY_I, KEY_N, KEY_T]
-const TOGGLE_NAMES: Array[String] = ["Item infinito", "Rivais sem itens", "Rivais parados"]
+enum Toggle { INFINITE, NO_AI_ITEMS, PARKED, INVINCIBLE }
+const TOGGLE_KEYS: Array[Key] = [KEY_I, KEY_N, KEY_T, KEY_V]
+const TOGGLE_NAMES: Array[String] = ["Item infinito", "Rivais sem itens", "Rivais parados", "J1 invencível"]
 
 ## A corrida (race.gd).
 var race: Node3D
@@ -264,6 +265,11 @@ func toggle(which: int) -> void:
 					if r.ai and (race.is_racing() or r.finished):
 						r.kart.controls_enabled = true
 			_say("Rivais parados: alvos para os ataques." if _parked else "Os rivais voltam a correr.")
+		Toggle.INVINCIBLE:
+			var k: Kart = race.kart
+			k.dev_invincible = not k.dev_invincible
+			items.dev_used = true
+			_say("J1 invencível: nenhum item pega o J1." if k.dev_invincible else "O J1 volta a levar itens.")
 	_board.queue_redraw()
 
 
@@ -276,6 +282,8 @@ func is_on(which: int) -> bool:
 			return items.dev_no_ai_items
 		Toggle.PARKED:
 			return _parked
+		Toggle.INVINCIBLE:
+			return race.kart != null and race.kart.dev_invincible
 	return false
 
 

@@ -74,11 +74,17 @@ func build(preview: bool) -> void:
 				_build_shallows(s, preview)
 			TrackSection.Kind.SELVA:
 				TrackBeach.new(track, terrain, root).build_jungle(_indices(s), preview)
+	# Só os vãos de vale (os vãos das rampas, com "ramp", têm a beira montada por quem os
+	# usa: veja TrackAquarium).
 	var paths := track._valley_paths()
-	for gi in track.gap_spans.size():
-		_build_gap_edges(track.gap_spans[gi])
+	var gi := 0
+	for span in track.gap_spans:
+		if span.section == null:
+			continue
+		_build_gap_edges(span)
 		if gi < paths.size():
-			_build_valley(track.gap_spans[gi], paths[gi], preview)
+			_build_valley(span, paths[gi], preview)
+		gi += 1
 
 
 # --- Utilidades --------------------------------------------------------------------

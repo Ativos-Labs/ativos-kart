@@ -34,6 +34,8 @@ uniform vec3 rock_band : source_color = vec3(0.6, 0.55, 0.5);
 uniform float band_mix = 0.0;
 // Força das cáusticas (luz dançando no fundo debaixo d'água; 0 = sem, como no gelo).
 uniform float caustic_strength = 0.1;
+// Profundidade (m) até onde a luz do sol ainda dança no fundo (o aquário: o fundo todo).
+uniform float caustic_max_depth = 22.0;
 uniform vec3 dune_light : source_color = vec3(0.96, 0.8, 0.55);
 uniform vec3 dune_dark : source_color = vec3(0.84, 0.6, 0.36);
 // Grama verde na beira da água (oásis e margens do rio no deserto): até `grass_band` m
@@ -155,7 +157,7 @@ void fragment() {
 	SPECULAR = 0.3;
 	if (caustic_strength > 0.0 && world_pos.y < water_level - 0.15) {
 		float depth = water_level - world_pos.y;
-		float fade = smoothstep(0.15, 1.2, depth) * (1.0 - smoothstep(9.0, 22.0, depth));
+		float fade = smoothstep(0.15, 1.2, depth) * (1.0 - smoothstep(caustic_max_depth * 0.41, caustic_max_depth, depth));
 		EMISSION = vec3(0.5, 0.8, 0.75) * caustics(p, TIME) * fade * caustic_strength;
 	}
 }

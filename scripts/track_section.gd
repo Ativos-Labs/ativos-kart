@@ -21,8 +21,13 @@ extends Resource
 ##   alaranjada, a cerca de corda vira cerca de madeira escura de duas traves, com
 ##   murinhos de pedra cobertos de grama e flores vermelhas atrás, e a mata fecha dos
 ##   dois lados (coqueiros, bananeiras, samambaias e árvores grandes).
+## - CAMARA: câmara aberta do aquário (Track.aquarium_track): o túnel de vidro abre as
+##   comportas e a pista segue pelo mar aberto, na altura dela. Ali dentro o kart fica
+##   debaixo d'água (gravidade pela metade, pulos longos e lentos, névoa azul, bolhas);
+##   no resto do aquário ele anda seco, dentro do túnel. Uma cortina de bolhas marca
+##   cada comporta e paredes invisíveis altas seguram os pulos dentro da pista.
 
-enum Kind { SUBMERSO, AREIA, GELO, VALE, RASO, SELVA }
+enum Kind { SUBMERSO, AREIA, GELO, VALE, RASO, SELVA, CAMARA }
 
 @export var kind := Kind.SUBMERSO:
 	set(value):

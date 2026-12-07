@@ -20,6 +20,7 @@ const VIEWS := {
 	"pico_nevado": {"yaw": 90.0, "pitch": 55.0},
 	"baia_ativos": {"yaw": 90.0, "pitch": 55.0},
 	"estadio_celerino": {"yaw": 90.0, "pitch": 55.0},
+	"escritorio_ativos": {"yaw": 20.0, "pitch": 50.0},
 }
 const FOV := 40.0
 ## Quanto da tela a pista ocupa (o resto é margem).
@@ -107,6 +108,10 @@ func _shots(explore: bool) -> void:
 		cam.current = true
 		var view: Dictionary = VIEWS.get(data.id, {"yaw": 0.0, "pitch": 55.0})
 		var yaws: Array = [0.0, 90.0, 180.0, 270.0] if explore else [view.yaw]
+		# O forro do escritório (TrackOffice) tamparia a vista de cima.
+		var forro := track.find_child("Forro", true, false) as Node3D
+		if forro:
+			forro.visible = false
 		for yaw: float in yaws:
 			_aerial(cam, track, yaw, view.pitch)
 			await _settle()
@@ -114,6 +119,8 @@ func _shots(explore: bool) -> void:
 			if explore:
 				shot += "_y%d" % int(yaw)
 			await _shot(shot)
+		if forro:
+			forro.visible = true
 		if not explore:
 			_start_line(cam, track)
 			await _settle()

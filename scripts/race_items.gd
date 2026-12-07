@@ -233,7 +233,8 @@ func _physics_process(delta: float) -> void:
 			_update_celer(h, delta, racing)
 		if not racing or h.racer.finished:
 			continue
-		if h.is_human():
+		# Na demonstração o "jogador" também é do computador (Race.Racer.ai).
+		if h.is_human() and h.racer.ai == null:
 			if Input.is_action_just_pressed(h.racer.slot.action(&"usar_item")):
 				if h.celer > 0.0:
 					_celer_jet(h)
@@ -462,17 +463,14 @@ func _juridiques(h: Holder, only: Holder = null) -> void:
 		for o in _holders:
 			if o != h and not o.racer.finished and not o.kart.is_immune():
 				targets.append(o)
-	var tag_layer: int = race.TAG_LAYER
 	var human_hit := false
 	for o in targets:
 		o.kart.blind_time = INK_TIME
-		# O "§" em cima do kart; o dono (jogador) vê a tinta na tela, não o "§".
-		var layers := 1
+		# O kart fica preto de tinta; o jogador ainda vê a tinta na tela.
 		if o.is_human():
-			layers = 1 << (tag_layer + o.racer.slot.index - 1)
 			o.racer.hud.show_ink(INK_TIME)
 			human_hit = true
-		effects.ink_mark(o.kart, INK_TIME, layers)
+		effects.ink_mark(o.kart, INK_TIME)
 	if human_hit:
 		Sfx.play(race, &"ink", -4.0)
 	for o in targets:
@@ -640,11 +638,16 @@ func _super_rail(k: Kart, delta: float, h: Holder) -> Transform3D:
 	run.lateral = move_toward(run.lateral, goal, 4.5 * delta)
 	run.offset *= exp(-5.0 * delta)
 	var pos := track.global_transform * track.get_transform_at(run.along, run.lateral).origin
+	# Deita junto com as curvas inclinadas: o "cima" é o da pista ali (Vector3.UP fora
+	# delas), como o do kart andando (Kart._follow_ground_up).
+	var up := (track.global_basis * track.get_up_at(run.along)).normalized()
+	if up.dot(Vector3.UP) > 0.9999:
+		up = Vector3.UP
 	var fwd := track.global_basis * track.get_direction_at(run.along + 2.0)
-	fwd.y = 0.0
+	fwd -= up * fwd.dot(up)
 	if fwd.length_squared() < 0.0001:
 		fwd = k.get_forward()
-	return Transform3D(Basis.looking_at(fwd.normalized(), Vector3.UP), pos + run.offset + Vector3.UP * 0.02)
+	return Transform3D(Basis.looking_at(fwd.normalized(), up), pos + run.offset + up * 0.02)
 
 
 func _update_super(h: Holder, delta: float) -> void:

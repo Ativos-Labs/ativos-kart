@@ -57,6 +57,12 @@ extends Resource
 	set(value):
 		glider = value
 		emit_changed()
+## Velocidade de subida na decolagem (m/s). Mais forte, o kart sobe bem mais antes de
+## a asa abrir (no escritório ele decola da rampa de papelão e plana até o tampo da mesa).
+@export_range(10.0, 30.0, 0.5) var glide_launch := 15.0:
+	set(value):
+		glide_launch = value
+		emit_changed()
 ## Até onde (m depois da borda) vão as paredes invisíveis altas do voo.
 @export_range(60.0, 400.0, 5.0) var glide_distance := 260.0:
 	set(value):
@@ -68,6 +74,47 @@ extends Resource
 	set(value):
 		full_width = value
 		emit_changed()
+
+
+@export_group("Vão")
+## Desligado: não há rampa nenhuma, só o vão — a pista acaba na borda e o kart cai até a
+## pista lá embaixo (a beirada da mesa do escritório). `length`, `height`, `angle`,
+## `turbo` e `glider` não valem nada assim.
+@export var kicker := true:
+	set(value):
+		kicker = value
+		emit_changed()
+## Buraco depois da borda: `gap` m sem pista (sem asfalto, muretas nem colisão) que o pulo
+## atravessa, e do outro lado uma rampa de pouso descendo `landing_height` m em
+## `landing_length` m. Quem cai no buraco volta para a pista do outro lado (como no vale).
+## Com vão, todo kart decola com pelo menos GAP_MIN_LAUNCH da velocidade máxima.
+@export_range(0.0, 80.0, 0.5) var gap := 0.0:
+	set(value):
+		gap = value
+		emit_changed()
+@export_range(0.0, 40.0, 0.5) var landing_length := 14.0:
+	set(value):
+		landing_length = value
+		emit_changed()
+@export_range(0.0, 3.0, 0.05) var landing_height := 1.6:
+	set(value):
+		landing_height = value
+		emit_changed()
+## Cava uma fenda no chão embaixo do vão (deixe desligado quando a pista já passa alta,
+## em cima de ponte: o chão lá embaixo já é o buraco).
+@export var trench := true:
+	set(value):
+		trench = value
+		emit_changed()
+## Comprimento (m, para cada lado do vão) da fenda cavada no chão.
+@export_range(10.0, 150.0, 1.0) var trench_reach := 50.0:
+	set(value):
+		trench_reach = value
+		emit_changed()
+
+## Velocidade mínima (fração da máxima) na decolagem de uma rampa com vão: quem chega
+## devagar (batido, saindo de uma rodada) ainda atravessa o buraco.
+const GAP_MIN_LAUNCH := 1.05
 
 
 ## Formato da subida: altura (0..1) na fração `t` do comprimento. Cúbica que sai
@@ -89,11 +136,11 @@ func shape_factor() -> float:
 
 ## Altura (m, acima da borda) do kart planando `x` m depois da borda de uma rampa de
 ## asa-delta, chegando a `speed` m/s e sem frear no ar. Mesmas contas do Kart (sobe com
-## GLIDE_LAUNCH_VY, a asa abre em GLIDE_OPEN_DELAY e desce até GLIDE_SINK).
-static func glide_height(x: float, speed: float) -> float:
+## `launch` (glide_launch), a asa abre em GLIDE_OPEN_DELAY e desce até GLIDE_SINK).
+static func glide_height(x: float, speed: float, launch := Kart.GLIDE_LAUNCH_VY) -> float:
 	var dt := 1.0 / 60.0
 	var y := 0.0
-	var vy := Kart.GLIDE_LAUNCH_VY
+	var vy := launch
 	var t := 0.0
 	var dist := 0.0
 	while dist < x and t < 20.0:

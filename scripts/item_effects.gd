@@ -4,7 +4,7 @@ extends Node3D
 ## - Deságio: um raio cai em cada rival e um "deságio" vermelho gigante, com um "−%"
 ##   amarelo pequeno embaixo, aparece no céu. São textos presos a cada câmera de jogador,
 ##   altos e longe (sempre no céu da tela dele), numa camada que só aquela câmera vê.
-## - Juridiquês: um "§" de tinta flutua em cima de quem levou (o dono não vê o dele).
+## - Juridiquês: quem levou fica todo preto de tinta (kart e piloto), escorrendo.
 ## - Cessão de crédito: o Celerino-fantasma (CessaoGhost).
 ## - RPV: a guia verde que vira foguete embaixo do kart (RpvRocket, um por kart).
 ## - Antecipação Celer: o Celerino com a maleta de notas (AntecipacaoCeler).
@@ -14,6 +14,7 @@ extends Node3D
 ##   por kart).
 ## Os nós 3D mexem só em passos de física (Tween de física), por causa da interpolação.
 
+const INK_SHADER := preload("res://shaders/ink_coat.gdshader")
 ## Camadas de desenho do "deságio" de cada jogador (15 = J1 ... 18 = J4).
 const SKY_LAYER := 15
 ## Onde o "deságio" fica, no espaço da câmera (m): alto e bem à frente. A altura e o tamanho
@@ -29,7 +30,6 @@ const SKY_MINUS_SIZE := 0.45
 ## Raios guardados para cair ao mesmo tempo.
 const BOLTS := 8
 const BOLT_HEIGHT := 42.0
-const MARK_HEIGHT := 2.4 * KartScale.ITEMS
 ## Correção monetária: moedas da chuva (quantas podem cair juntas), tamanho, altura de
 ## onde caem (m, acima do kart) e intervalo entre elas (s).
 const SHOWER_COINS := 6
@@ -48,7 +48,9 @@ var _shower: Array[MeshInstance3D] = []
 var _signs: Array[Label3D] = []
 var _bolt_meshes: Array[ArrayMesh] = []
 var _bolts: Array[MeshInstance3D] = []
-var _marks := {}
+## Tinta do Juridiquês de cada kart: Kart → ShaderMaterial (e o Tween dela).
+var _inks := {}
+var _ink_tweens := {}
 var _tweens := {}
 
 
@@ -259,41 +261,50 @@ func _make_bolt_mesh(mat: Material) -> ArrayMesh:
 
 # --- Juridiquês --------------------------------------------------------------------
 
-## "§" de tinta flutuando em cima do kart por `duration` s. `layers` = camadas de
-## desenho (a do jogador dono do kart fica de fora da câmera dele).
-func ink_mark(k: Kart, duration: float, layers := 1) -> void:
-	var label: Label3D = _marks.get(k)
-	if label == null or not is_instance_valid(label):
-		label = Label3D.new()
-		label.name = "Tinta"
-		label.text = "§"
-		label.font = UiKit.FONT_TITLE
-		label.font_size = 110
-		label.outline_size = 22
-		label.pixel_size = 0.011 * KartScale.CAMERA
-		label.modulate = RaceItem.INK_BLOB
-		label.outline_modulate = Color.WHITE
-		label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		label.shaded = false
-		label.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		k.add_child(label)
-		_marks[k] = label
-	label.layers = layers
-	label.visible = true
-	label.position = Vector3(0.0, MARK_HEIGHT, 0.0)
-	label.scale = Vector3.ONE * 0.2
-	label.modulate.a = 1.0
-	label.outline_modulate.a = 1.0
-	label.reset_physics_interpolation()
-	var tw := _tween(label)
-	tw.tween_property(label, "scale", Vector3.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	var bobs := maxi(int((duration - 0.6) / 0.3), 1)
-	for i in bobs:
-		tw.tween_property(label, "position:y", MARK_HEIGHT + (0.18 * KartScale.ITEMS if i % 2 == 0 else 0.0), 0.3) \
-				.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	tw.tween_property(label, "modulate:a", 0.0, 0.35)
-	tw.parallel().tween_property(label, "outline_modulate:a", 0.0, 0.35)
-	tw.tween_callback(label.hide)
+## O kart e o piloto banhados de tinta preta (shaders/ink_coat.gdshader como
+## material_overlay) por `duration` s: a tinta cobre em 0,25 s e seca aos pedaços no
+## último segundo.
+func ink_mark(k: Kart, duration: float) -> void:
+	var mat := _ink_material(k)
+	_ink_cover(k, mat, true)
+	var old: Tween = _ink_tweens.get(k)
+	if old and old.is_valid():
+		old.kill()
+	var tw := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	_ink_tweens[k] = tw
+	var start: float = mat.get_shader_parameter("amount")
+	tw.tween_method(func(v: float) -> void: mat.set_shader_parameter("amount", v), start, 1.0, 0.25)
+	tw.tween_interval(maxf(duration - 1.25, 0.05))
+	tw.tween_method(func(v: float) -> void: mat.set_shader_parameter("amount", v), 1.0, 0.0, 1.0)
+	tw.tween_callback(_ink_cover.bind(k, mat, false))
+
+
+func _ink_material(k: Kart) -> ShaderMaterial:
+	var mat: ShaderMaterial = _inks.get(k)
+	if mat == null:
+		mat = ShaderMaterial.new()
+		mat.shader = INK_SHADER
+		mat.set_shader_parameter("amount", 0.0)
+		_inks[k] = mat
+	return mat
+
+
+## Põe (ou tira) a tinta nas malhas sólidas do kart e do piloto (o fogo do turbo e a senha
+## da Fila ficam de fora). Não mexe em quem já tem outro banho (o dourado do Trânsito em
+## julgado).
+func _ink_cover(k: Kart, mat: ShaderMaterial, on: bool) -> void:
+	if not is_instance_valid(k) or k.kart_visual == null:
+		return
+	for node in k.kart_visual.find_children("*", "MeshInstance3D", true, false):
+		var g := node as MeshInstance3D
+		if on:
+			if not g.visible or g.material_overlay != null or (k.boost_fx and k.boost_fx.is_ancestor_of(g)):
+				continue
+			if g.get_parent() is SenhaTribunal or g.get_parent().get_parent() is SenhaTribunal:
+				continue
+			g.material_overlay = mat
+		elif g.material_overlay == mat:
+			g.material_overlay = null
 
 
 # --- Velocidade ---------------------------------------------------------------------
@@ -388,13 +399,9 @@ func prewarm(on: bool, near: Kart = null, ghost_xf := Transform3D.IDENTITY) -> v
 			_bolts[0].mesh = _bolt_meshes[0]
 			_bolts[0].global_position = near.global_position + near.get_forward() * 8.0
 	if near:
-		if on:
-			ink_mark(near, 0.1)
-			_kill_tween(_marks[near])
-			_marks[near].scale = Vector3.ONE
-		elif _marks.has(near):
-			_kill_tween(_marks[near])
-			_marks[near].hide()
+		var ink := _ink_material(near)
+		ink.set_shader_parameter("amount", 1.0 if on else 0.0)
+		_ink_cover(near, ink, on)
 	if ghost:
 		ghost.prewarm(on, ghost_xf)
 	# Antecipação ao lado do fantasma, o ofício e a chuva de moedas na frente do kart.

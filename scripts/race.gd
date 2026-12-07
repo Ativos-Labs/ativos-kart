@@ -65,6 +65,8 @@ const UNDERWATER_MARGIN := 0.08
 const GAP_FALL := 6.0
 ## Quantos metros depois da beira do pouso a asa-delta começa a descer para pousar.
 const LAND_AFTER_EDGE := 3.0
+## Demonstração: quanto tempo (s) depois da chegada ela volta ao menu.
+const DEMO_END_WAIT := 4.0
 
 
 ## Um kart na corrida (um jogador ou um adversário).
@@ -236,7 +238,9 @@ func _setup() -> void:
 	pause_menu.resume_requested.connect(func(): pause_menu.set_info(_pause_info()))
 	pause_menu.set_info(_pause_info())
 	Input.joy_connection_changed.connect(_on_joy_connection_changed)
-	pause_menu.can_pause = true
+	pause_menu.can_pause = not GameState.demo_active
+	if GameState.demo_active:
+		_add_demo_label()
 	loading = false
 	loaded.emit()
 
@@ -280,7 +284,8 @@ func _build_grid() -> void:
 	for i in entries.size():
 		var e: Dictionary = entries[i]
 		var slot: PlayerSlot = e.slot
-		var ai: KartAI = null if slot else KartAI.new()
+		# Na demonstração o computador pilota também o kart do "jogador".
+		var ai: KartAI = null if slot and not GameState.demo_active else KartAI.new()
 		await _yield_if_busy()
 		var r := _add_racer(e.character, e.kart, i, ai, slot, lone, e.get("glider"))
 		r.entrant = e.get("entrant")
@@ -291,7 +296,7 @@ func _build_grid() -> void:
 					* pow(r.kart.max_speed / (REFERENCE_SPEED * class_speed), STAT_SPEED_WEIGHT)
 			ai.pace = top / r.kart.max_speed
 			r.kart.speed_multiplier = ai.pace
-		else:
+		if slot:
 			humans.append(r)
 	humans.sort_custom(func(a: Racer, b: Racer): return a.slot.index < b.slot.index)
 	pause_menu.players.assign(humans.map(func(r: Racer): return r.slot))
@@ -334,7 +339,7 @@ func _grid_entries() -> Array[Dictionary]:
 			"kart": GameState.get_player_kart(i),
 			"glider": GameState.get_player_glider(i),
 			"slot": GameState.players[i],
-			"level": 0.0,
+			"level": randf_range(0.5, 1.0) if GameState.demo_active else 0.0,
 		})
 	return out
 
@@ -367,7 +372,7 @@ func _add_racer(character: CharacterData, kart_data: KartData, slot_index: int, 
 		# ainda leva o farol para enxergar a pista.
 		k.add_night_lights(slot != null)
 	if track.has_water_sections():
-		k.set_water_level(track.global_position.y + track.water_level)
+		k.set_water_level(track.global_position.y + track.water_level, track.aquarium_track)
 	k.obstacle_hit.connect(_on_obstacle_hit.bind(k))
 	var row := slot_index >> 1
 	var column := slot_index % 2
@@ -716,6 +721,42 @@ func _update_engine_voices(delta: float) -> void:
 		k.set_engine_audible(i < ENGINE_VOICES and keys[k] < Kart.ENGINE_3D_RANGE)
 
 
+## Demonstração: qualquer botão (teclado, mouse ou controle) volta para o menu.
+func _input(event: InputEvent) -> void:
+	if not GameState.demo_active:
+		return
+	var pressed := (event is InputEventKey or event is InputEventMouseButton \
+			or event is InputEventJoypadButton or event is InputEventScreenTouch) and event.is_pressed()
+	if pressed or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.5):
+		get_viewport().set_input_as_handled()
+		GameState.end_demo()
+
+
+## Aviso piscando embaixo da tela na demonstração.
+func _add_demo_label() -> void:
+	var layer := CanvasLayer.new()
+	layer.name = "Demonstracao"
+	layer.layer = 5
+	add_child(layer)
+	var label := Label.new()
+	label.text = "DEMONSTRAÇÃO  ·  aperte qualquer botão"
+	label.add_theme_font_override(&"font", UiKit.FONT_ITALIC)
+	label.add_theme_font_size_override(&"font_size", 30)
+	label.add_theme_color_override(&"font_color", Color.WHITE)
+	label.add_theme_color_override(&"font_outline_color", UiKit.NAVY)
+	label.add_theme_constant_override(&"outline_size", 12)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	label.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	label.offset_top = -150.0
+	label.offset_bottom = -100.0
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(label)
+	var blink := label.create_tween().set_loops()
+	blink.tween_property(label, "modulate:a", 0.35, 0.8).set_trans(Tween.TRANS_SINE)
+	blink.tween_property(label, "modulate:a", 1.0, 0.8).set_trans(Tween.TRANS_SINE)
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if state != State.RACING:
 		return
@@ -773,8 +814,9 @@ func _start_race() -> void:
 		var good_start := r.throttle_pressed_at >= 2.3 and r.throttle_pressed_at <= 3.6
 		if good_start and Input.is_action_pressed(r.slot.action(&"acelerar")):
 			r.kart.apply_boost(1.0, 1, false)
-		r.recording = Ghost.start_recording(track.track_id, _record_class, r.kart)
-		r.recording.capture(r.kart, 0.0)
+		if not GameState.demo_active:
+			r.recording = Ghost.start_recording(track.track_id, _record_class, r.kart)
+			r.recording.capture(r.kart, 0.0)
 
 
 ## A corrida está valendo (depois do "VAI!" e antes do fim)?
@@ -824,6 +866,8 @@ func _update_racer(r: Racer, delta: float, lead: float) -> void:
 		k.ground_up = track.global_basis * track.get_up_at(along)
 	k.is_offroad = absf(lateral) > track.road_width * 0.5 + 0.4
 	k.surface = track.surface_at(index, lateral)
+	if track.aquarium_track:
+		k.dry = track.is_dry(index)
 	# Asa-delta: passou da beira do outro lado do vale, desce para pousar logo ali.
 	if k.gliding and not k.is_glide_landing() and not track.gap_spans.is_empty():
 		var past := track.past_gap(index)
@@ -903,7 +947,7 @@ func _on_lap_completed(r: Racer) -> void:
 	if r.laps_done >= laps:
 		r.finished = true
 		r.finish_time = race_time
-		if r.ai:
+		if not r.is_human():
 			r.ai.cruising = true
 			# Quem chega no pódio comemora (como o jogador).
 			var arrived := racers.filter(func(o: Racer): return o.finished).size()
@@ -912,7 +956,7 @@ func _on_lap_completed(r: Racer) -> void:
 		else:
 			_on_human_finished(r)
 		return
-	if r.ai:
+	if not r.is_human():
 		return
 	if r == player:
 		lap_times = r.lap_times
@@ -983,8 +1027,8 @@ func _on_human_finished(r: Racer) -> void:
 			r.kart.driver.set_face(&"face_confused", 2.5)
 			r.kart.driver.play_gesture(&"gesture_shrug", 1.8)
 	var best_lap: float = r.lap_times.min()
-	# Com itens do painel de dev (DevPanel) a corrida não vale recorde.
-	if not items.dev_used:
+	# Com itens do painel de dev (DevPanel) a corrida não vale recorde, nem a demonstração.
+	if not items.dev_used and not GameState.demo_active:
 		r.record_total = GameState.submit_record(track.track_id, GameState.record_key("total"), race_time)
 		r.record_lap = GameState.submit_record(track.track_id, GameState.record_key("lap"), best_lap)
 	if r.record_total and r.recording:
@@ -1047,6 +1091,11 @@ func _end_race() -> void:
 		Sfx.play(self, &"finish" if podium else &"finish_low", -5.0)
 	# A trilha some, o som de chegada toca sozinho e entra a música do pódio.
 	GameState.music.play(&"podio", 0.5, 1.8)
+	if GameState.demo_active:
+		# A demonstração não mostra resultado: volta para o menu.
+		await get_tree().create_timer(DEMO_END_WAIT).timeout
+		GameState.end_demo()
+		return
 	if mode == GameState.Mode.GRAND_PRIX and GameState.grand_prix:
 		_show_grand_prix_results(standings)
 	else:
@@ -1340,17 +1389,18 @@ func _setup_underwater_view() -> void:
 	# religar o que estava desligado quando a corrida começou.
 	if base.has_meta(GraphicsQuality.META):
 		env.set_meta(GraphicsQuality.META, base.get_meta(GraphicsQuality.META))
-	var tint := TrackTheme.underwater_fog(track.scenery)
+	var tint := track.underwater_fog_color()
 	env.fog_enabled = true
 	env.fog_light_color = tint
 	env.fog_light_energy = 1.0
 	env.fog_sun_scatter = 0.0
-	env.fog_density = UNDERWATER_FOG
+	# Aquário: o mar aberto das câmaras é limpo e claro (dá para ver onde o pulo vai cair).
+	env.fog_density = UNDERWATER_FOG * (0.13 if track.aquarium_track else 1.0)
 	env.fog_aerial_perspective = 0.0
 	env.fog_sky_affect = 1.0
 	env.adjustment_enabled = true
 	env.adjustment_saturation = base.adjustment_saturation * 0.9
-	env.adjustment_brightness = 0.9
+	env.adjustment_brightness = 1.15 if track.aquarium_track else 0.9
 	env.adjustment_contrast = 1.05
 	_underwater_tint = tint
 	_underwater_env = env
@@ -1370,7 +1420,13 @@ func _update_underwater_view(r: Racer) -> void:
 	# perto da câmera corta a superfície (metade da tela via o fundo sem a névoa) e,
 	# entre a superfície e a face de baixo dela, nenhuma das duas aparece (cada uma só é
 	# desenhada de um lado) e o fundo ficava todo à vista, sem névoa.
-	_set_underwater(r, cam.global_position.y < _water_y + UNDERWATER_MARGIN)
+	var below := cam.global_position.y < _water_y + UNDERWATER_MARGIN
+	if below and track.aquarium_track:
+		# Aquário: só nas câmaras abertas (no túnel de vidro a câmera fica no seco). A
+		# câmera vem atrás do kart: vale o trecho onde ela está.
+		var local := track.to_local(cam.global_position)
+		below = not track.is_dry(track.get_closest_index(local, r.index, 12))
+	_set_underwater(r, below)
 
 
 ## Liga/desliga o que o jogador vê debaixo d'água: o ambiente com a névoa da água, a
@@ -1381,6 +1437,9 @@ func _set_underwater(r: Racer, below: bool, instant := false) -> void:
 	if cam.environment != env:
 		cam.environment = env
 	if r.hud:
+		if track.aquarium_track:
+			# Aquário: a tela d'água tinge e escurece bem menos (o mar das câmaras é claro).
+			r.hud.set_underwater_look(0.2, 0.35)
 		r.hud.set_underwater(below, _underwater_tint, instant)
 	if below and r.motes == null:
 		r.motes = UnderwaterMotes.new()

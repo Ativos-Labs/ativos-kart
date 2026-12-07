@@ -1,14 +1,11 @@
-extends Node3D
-## Tela inicial: o piloto escolhido no kart parado no grid de largada, câmera girando
-## em volta, painel quadriculado com logo e botões, e a janela de controles.
+extends Node
+## Tela inicial: a capa do jogo (assets/ui/capa_menu.jpg) de fundo, painel quadriculado
+## com logo e botões, e a janela de controles.
 ##
 ## Modo dev (GameState.dev_mode): o botão "Pista direto" abre a lista das pistas e começa
 ## uma corrida avulsa nela na hora, com piloto, kart e asa sorteados (sem passar pelas
 ## telas de seleção).
 
-@onready var track: Track = $Pista
-@onready var camera: Camera3D = $Camera
-@onready var showcase: Node3D = $Vitrine
 @onready var checker: ColorRect = %Checker
 @onready var title_box: Control = %TitleBox
 @onready var kart_banner: Control = %KartBanner
@@ -19,15 +16,10 @@ extends Node3D
 @onready var quit_button: Button = %QuitButton
 @onready var controls_panel: ControlsPanel = %ControlsPanel
 @onready var options_panel: OptionsPanel = %OptionsPanel
-@onready var record_label: Label = %RecordLabel
-@onready var driver_label: Label = %DriverLabel
 
-## Quanto a câmera do menu chega mais perto do kart parado no grid (o enquadramento era
-## dos karts de antes do encaixe piloto × kart).
-const MENU_ZOOM := 0.6
-var _kart: KartVisual
-var _time := 0.0
-var _wave_timer := 2.5
+## Quanto tempo (s) parado no menu, sem apertar nada, até começar a demonstração.
+const IDLE_DEMO_TIME := 30.0
+var _idle := 0.0
 
 
 func _ready() -> void:
@@ -43,19 +35,6 @@ func _ready() -> void:
 		_add_dev_track_button()
 	GameState.music.play(&"menu")
 
-	# Kart com o piloto parado no grid de largada.
-	var character := GameState.get_selected_character()
-	_kart = KartVisual.new()
-	showcase.add_child(_kart)
-	_kart.setup(GameState.get_selected_kart(), character)
-	showcase.global_transform = track.global_transform * track.get_transform_at(-12.0, -3.0)
-
-	record_label.text = GameState.format_time(GameState.get_record(track.track_id, "total"))
-	driver_label.text = character.display_name if character else "-"
-
-	camera.h_offset *= MENU_ZOOM
-	_update_camera()
-	camera.reset_physics_interpolation()
 	play_button.grab_focus()
 	_animate_intro()
 
@@ -114,31 +93,18 @@ func _dev_quick_race(i: int) -> void:
 
 
 func _process(delta: float) -> void:
-	_time += delta
-	_update_camera()
-	if not is_instance_valid(_kart):
+	_idle += delta
+	if _idle >= IDLE_DEMO_TIME:
+		_idle = -INF
+		GameState.start_demo()
+
+
+## Qualquer coisa que o jogador faça zera a contagem para a demonstração.
+func _input(event: InputEvent) -> void:
+	if event is InputEventJoypadMotion and absf(event.axis_value) < 0.3:
 		return
-	# O piloto mexe no volante, olha em volta e acena de vez em quando.
-	var steer := sin(_time * 1.1) * 0.5 * clampf(sin(_time * 0.37) * 2.0, 0.0, 1.0)
-	_kart.update_motion(delta, 0.0, steer, 0)
-	_wave_timer -= delta
-	if _wave_timer <= 0.0 and _kart.driver:
-		_wave_timer = randf_range(5.0, 8.0)
-		_kart.driver.play_gesture(&"gesture_wave", 1.4, 2)
-		_kart.driver.set_face(&"face_happy", 1.5)
-
-
-func _update_camera() -> void:
-	# Perto do kart (do tamanho do encaixe piloto × kart, menor que os de antes).
-	var center := showcase.global_position + Vector3.UP * 0.75 * MENU_ZOOM
-	var forward := -showcase.global_basis.z
-	forward.y = 0.0
-	forward = forward.normalized()
-	var right := forward.cross(Vector3.UP)
-	var angle := 0.55 + sin(_time * 0.13) * 0.75
-	var offset := ((forward * cos(angle) + right * sin(angle)) * 5.4 + Vector3.UP * 1.25) * MENU_ZOOM
-	camera.global_position = center + offset
-	camera.look_at(center, Vector3.UP)
+	if _idle >= 0.0:
+		_idle = 0.0
 
 
 func _animate_intro() -> void:

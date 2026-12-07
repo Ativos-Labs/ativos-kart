@@ -59,7 +59,7 @@ rodapé mostra as teclas ou os botões do controle, conforme o último que foi u
   devagar. No ar o direcional vira (o kart inclina como um avião) e **segurar o freio
   levanta o bico** — desce mais devagar, mas perde velocidade. Paredes invisíveis altas
   seguram o voo dentro da pista; ao tocar o chão a asa fecha. Também dá para fazer a
-  manobra na decolagem (o turbo vem na aterrissagem). Há uma em cada pista, sempre na
+  manobra na decolagem (o turbo vem na aterrissagem). Há uma em cada pista (menos no Aquário, onde os saltos das câmaras abertas fazem esse papel), sempre na
   **beira de um vale**: a pista acaba no penhasco e só continua do outro lado, uns 100 m
   depois e mais baixo — o voo passa por cima de uma ravina com rio, cachoeira e o cenário
   de cada lugar (veja **As pistas**). Passada a beira do outro lado, a asa **desce para
@@ -73,6 +73,13 @@ rodapé mostra as teclas ou os botões do controle, conforme o último que foi u
     câmera fica azul-esverdeada, a superfície brilha lá em cima, raios de sol, algas, peixes,
     bolhas saindo do kart e respingo ao entrar e sair. O kart fica **mais leve** (pulos
     longos e lentos, gravidade pela metade) e um pouco mais lento.
+  - **Túnel de vidro e câmaras abertas** (Aquário): a pista inteira fica no fundo do mar,
+    dentro de um túnel de vidro — ali o kart anda seco, com o mar em volta. Nas **câmaras
+    abertas** as comportas abrem (uma **parede de água** ondulando fecha a boca do túnel,
+    cortina de bolhas, luzes de aviso) e a pista segue pelo mar aberto, claro e iluminado: o kart fica debaixo d'água, com a gravidade pela metade, e os pulos de
+    rampa viram saltos enormes (o do abismo passa de 100 m; o do cruzamento voa por cima da
+    reta de largada e passa por dentro de uma **argola acesa** que dá turbo). Paredes invisíveis altas
+    seguram o kart dentro da pista no ar.
   - **Dunas** (Cânion): a areia sobe e desce; rápido, o kart dá
     um **pulinho na crista** de cada duna. A **areia fofa** junto das muretas segura o
     kart, e os **redemoinhos de areia movediça** puxam para o meio e giram o kart (com
@@ -137,7 +144,7 @@ sem rivais as caixas não dão item.
 | Item | O que faz |
 |------|-----------|
 | **Deságio** (o raio) | Todo mundo encolhe, menos você. Um **"deságio" vermelho gigante aparece no céu** (com um "−%" pequeno embaixo), um raio cai em cada rival (rodam e perdem velocidade) e eles ficam pequenos de 4,5 a 7,5 s (quem está mais na frente fica mais tempo): 20% mais lentos, leves nas batidas e com o motor fininho. Um kart grande que encosta num pequeno **amassa** ele. Se você estiver pequeno, volta ao normal. |
-| **Juridiquês** (a tinta na tela) | Cobre a visão dos rivais à frente com borrões de tinta cheios de **texto jurídico miúdo** ("Outrossim, data venia, considerando-se…") por 5 s; depois a tinta escorre e some. Quem leva fica com um "§" flutuando em cima do kart; os pilotos do computador ziguezagueiam e aliviam o pé. Usado pelo líder, pega quem vem atrás. |
+| **Juridiquês** (a tinta na tela) | Cobre a visão dos rivais à frente com borrões de tinta cheios de **texto jurídico miúdo** ("Outrossim, data venia, considerando-se…") por 5 s; depois a tinta escorre e some. Quem leva fica **todo preto de tinta** (kart e piloto, tinta brilhante escorrendo, que seca aos pedaços no fim); os pilotos do computador ziguezagueiam e aliviam o pé. Usado pelo líder, pega quem vem atrás. |
 | **Cessão de crédito** (o fantasma) | Rouba o item do rival mais perto à frente (ou atrás, se não houver ninguém à frente). **O Celerino, de fantasma, assina um contrato no ar** em cima do rival — no seu HUD aparece o contrato com cedente, cessionário, a assinatura e o carimbo "CEDIDO" — e o item muda de dono. Não rouba outra Cessão; se ninguém tiver item, o crédito vem novo (a roleta gira de novo). |
 
 **Velocidade** — usados assim que a roleta para (o slot mostra o item um instante e some):
@@ -213,7 +220,8 @@ tecla à esquerda do **1** (no Mac o F1 pede o `fn`) abre o painel (`DevPanel`, 
   ataques miram em você (a PEC cai em você mesmo sem você ser o líder, a calculadora corrige
   o voo no ar) e as armadilhas caem na pista logo à sua frente. Na Cessão sem item, você
   ganha um carimbo e o rival o rouba logo depois.
-- **I** item infinito · **N** rivais sem itens · **T** rivais parados (alvos).
+- **I** item infinito · **N** rivais sem itens · **T** rivais parados (alvos) · **V** J1
+  invencível (nenhum item nem armadilha pega o J1: bom para olhar uma pista com calma).
 
 Usou o painel, a corrida não vale recorde. Só o J1 recebe os itens.
 
@@ -223,7 +231,7 @@ Menu principal → **Jogar** abre a tela **Modo de jogo**:
 
 | Modo | O que é |
 |------|---------|
-| **Grand Prix** | Uma copa inteira (a Copa Ativos são as 4 primeiras pistas; a Copa Verão, por enquanto, a Baía Ativos e o Estádio Celerino) em sequência contra o computador. Pontos por chegada (15, 12, 10, 8, 6, 4, 2, 1); os mesmos adversários (piloto, kart e nível) correm as 4. Na 1ª corrida os jogadores largam no fim do grid; nas outras, o grid segue a chegada da anterior. No fim, classificação geral e troféu. |
+| **Grand Prix** | Uma copa inteira (a Copa Ativos são as 4 primeiras pistas; a Copa Verão são a Baía Ativos, o Estádio Celerino, o Aquário Ativos e o Escritório Ativos) em sequência contra o computador. Pontos por chegada (15, 12, 10, 8, 6, 4, 2, 1); os mesmos adversários (piloto, kart e nível) correm as 4. Na 1ª corrida os jogadores largam no fim do grid; nas outras, o grid segue a chegada da anterior. No fim, classificação geral e troféu. |
 | **Corrida** | Uma corrida avulsa na pista escolhida, com ou sem adversários do computador. |
 | **Contra-relógio** | Sem adversários. O melhor percurso de cada pista (e cilindrada) vira um **kart fantasma** transparente que corre junto na próxima vez; ao fechar cada volta aparece a diferença para ele (verde = na frente). |
 
@@ -287,7 +295,7 @@ frente, e a instrumentação muda com o cenário.
 | Faixa | Onde toca | Estilo |
 |---|---|---|
 | `menu` | Menus | City pop / fusion tranquilo, piano elétrico e baixo com slap (108 BPM) |
-| `campo` | Circuito Ativos e Estádio Celerino | Fusion-rock ensolarado, metais e lead em uníssono (144 BPM) |
+| `campo` | Circuito Ativos, Estádio Celerino e Aquário Ativos | Fusion-rock ensolarado, metais e lead em uníssono (144 BPM) |
 | `praia` | Ilha Ativos e Baía Ativos | Calypso/soca: tambor de aço com rufo, marimba, cavaquinho, congas (126 BPM) |
 | `deserto` | Cânion Ativos | Frígia dominante em Mi: violão com tremolo, galope, darbuka, assobio e trompetes (136 BPM) |
 | `neve` | Pico Nevado | Guizos, glockenspiel e celesta, pizzicato, vibrafone e flauta (132 BPM) |
@@ -377,6 +385,9 @@ de visto), o resto escurece e nenhuma outra entrada vale até a tela trocar; na 
 |------------------|---------|---------------------------------------------------------------------------|
 | Baía Ativos      | Praia   | 2,0 km, **praia de areia branca sem asfalto**, num meio-dia de sol (mar turquesa no raso e azul no fundo, ondinhas de espuma chegando na areia, brilho do sol na água, ilhas no horizonte). Largada numa **vila de quiosques de sapê** (portal de bambu com telhado de palha e a placa da Ativos, bandeirinhas, guarda-sóis listrados, espreguiçadeiras, pranchas de surfe, farol); a reta da praia leva a uma **passarela de tábuas** sobre a baía, entre **palafitas**, que vai subindo até a ponta do píer: dali a asa-delta voa sobre o **canal** (ilhotas de pedra com coqueiros, golfinhos) até a ilha. Na ilha, a **trilha da mata** de terra batida (cerca de madeira escura, murinhos de pedra com flores vermelhas, bananeiras, samambaias e árvores grandes) passa por baixo de um **arco de pedra** com cipós e coqueiros em cima; na volta, o **baixio**: a pista atravessa o mar raso entre linhas de boias, bancos de areia com coqueiros e estrelas-do-mar no fundo (com uma rampa de pulo no meio), e termina nas curvas das dunas, com um grampo, até a vila |
 | Estádio Celerino | Cidade  | 2,35 km, **cidade neon à noite** (cyberpunk): céu estrelado com o brilho rosa da cidade no horizonte, asfalto molhado com as faixas acesas em ciano, zebras de neon, muretas de LED com tubos de neon, postes, **portais de neon** por cima da pista, **neblina** roxa nas ruas, no canal e rente ao asfalto, prédios com janelas acesas e **letreiros holográficos** da Ativos e do Celerino no kart, arranha-céus no horizonte e holofotes varrendo o céu. Largada num **estádio lotado** (torcida com bastões de luz e celulares, frisos de neon, telão de LED, boxes com as garagens acesas, pórtico de treliça com neon) com o **Celerino gigante** sob dois refletores coloridos. A pista sai por um **túnel** sob a arquibancada, sobe um **elevado** entre os prédios, salta de asa-delta sobre o **canal**, desce pelo outro elevado, entra no **laço oeste** — curva inclinada, **esses inclinados** e o **grampo na parede** (70°: a gravidade do kart segue o chão e ele anda de lado na parede) — e volta pelo segundo túnel até a reta dos boxes. A primeira curva, dentro do estádio, também é **inclinada** |
+| Aquário Ativos   | Fundo do mar | 2,2 km, **no fundo do mar, dentro de um túnel de vidro** (costelas de aço, luzes no alto, piso azul-ardósia com faixas acesas em ciano) — o kart anda seco e vê o mar em volta: **cidades submersas** com cúpulas de vidro, prédios de janelas acesas, torres com anéis de luz, farol na ponta e o logo da Ativos no alto, cúpulas menores ligadas por tubos e ruínas de colunas; **baleias** dando voltas por cima das cidades, tubarões, arraias, tartarugas, águas-vivas acesas e cardumes coloridos; florestas de algas, corais, rochas, colunas de bolhas, o navio naufragado com o baú e o submarino amarelo, raios de sol e a superfície brilhando lá no alto. Largada numa **estação com cúpula de vidro** (arquibancada lá dentro, anel de comporta com a marca). O traçado é um **oito**: a reta sai da cúpula, deita na curva do recife, desce para a **câmara da fossa** (as comportas abrem e a pista segue pelo mar aberto, com um pulo longo e lento), volta ao túnel nos **esses inclinados**, sobe a **parede** (70°) até o **elevado**, gira no **parafuso** (o túnel torce 70° para um lado e depois para o outro numa reta), abre a **câmara do cruzamento** e salta da rampa com turbo **por cima da reta de largada** (19 m abaixo), passando por dentro de uma **argola gigante acesa** que dá turbo e, na outra ponta, abre a **câmara do abismo**: rampa com turbo no alto da descida e um **salto de mais de 100 m** com metade da gravidade, até o fundo e a volta pela curva de baixo |
+
+| Escritório Ativos | Escritório | 1,86 km, **karts de brinquedo num escritório gigante** (1 cm = 25 cm: a mesa tem 18,75 m de altura e as pessoas ~48 m). A pista é uma tira de **folhas de papel pautado** emendadas com fita adesiva (margem vermelha, furos de fichário, rabiscos de lápis), as muretas são **réguas** gigantes (madeira, plástico, alumínio e acrílico, com a escala e a marca) e as zebras são de post-it amarelo e rosa. Em volta, o carpete da sala, paredes com janelas para a cidade, quadro branco, pôsteres da marca, relógio, forro com luminárias, pilares, **ilhas de mesas** com monitores da Ativos e **funcionários sentados** digitando, mesa de reunião com notebook, armários de arquivo, bebedouro, impressora, plantas, caixas de papelão e **gente andando**; no chão, **lápis, réguas, clipes, borrachas, post-its, tachinhas, prendedores, marca-textos, grampeadores, folhas soltas e bolinhas de papel** gigantes. Largada entre duas pilhas de livros com uma régua e uma faixa de papel com a marca, com funcionários torcendo. O traçado é um **oito**: a reta passa **por baixo da bancada de mesas** (entre as pernas de quem está sentado) e dá um pulinho; numa reta, **coisas caem da mesa**: um lápis, um rolo de fita ou uma caneca escorrega até a beirada, cai na pista, quica e rola até a outra mureta, e um **funcionário gigante agacha, pega e joga de volta** em cima da mesa — e cai de novo. Depois, uma **rampa de papelão em cima de pilhas de livros** sobe 10 m até uma **rampa de asa-delta** com turbo: o kart é lançado para cima, a asa abre e ele **plana até o tampo da bancada de mesas**. Lá em cima não tem papel nem réguas: o kart anda **em cima da própria mesa**, entre os monitores, teclados e funcionários sentados dos dois lados, **por cima da reta de largada**, e no fim **cai da beirada da mesa** direto na pista lá embaixo (sem rampa nem asa); a volta tem o segundo trecho de coisas caindo |
 
 Todas usam as logos da Ativos no pórtico, nas muretas, outdoors, bandeiras, balões, dirigível,
 no asfalto e nas pontes (na Baía, nas placas de madeira penduradas nas cercas e nos quiosques).
@@ -400,6 +411,8 @@ scenes/
   tracks/pico_nevado.tscn       Pico Nevado (neve)
   tracks/baia_ativos.tscn       Baía Ativos (praia de areia branca, Copa Verão)
   tracks/estadio_celerino.tscn  Estádio Celerino (estádio na cidade neon à noite, Copa Verão)
+  tracks/aquario_ativos.tscn    Aquário Ativos (túnel de vidro no fundo do mar, Copa Verão)
+  tracks/escritorio_ativos.tscn Escritório Ativos (karts de brinquedo num escritório gigante, Copa Verão)
   ui/hud.tscn, ui/pause_menu.tscn, ui/controls_panel.tscn
 scripts/
   game_state.gd         Autoload: modo, cilindrada, jogadores (piloto e kart de cada um),
@@ -456,6 +469,14 @@ scripts/
   track_city.gd         Cidade neon: prédios com janelas acesas, letreiros holográficos,
                         arranha-céus no horizonte, portais e tubos de neon, postes e
                         holofotes varrendo o céu
+  track_office.gd       Escritório gigante: sala com janelas, forro e luminárias, ilhas de
+                        mesas com cadeiras, monitores e funcionários sentados, mesa de
+                        reunião, armários, bebedouro, impressora, plantas, material de
+                        escritório gigante no chão, a bancada de mesas e as rampas de
+                        papelão em pilhas de livros (pontes) e o pórtico de livros e régua
+  office_worker.gd      Funcionário gigante do escritório (peças simples posadas por
+                        cinemática inversa): anda em volta de um caminho, senta à mesa
+                        (assado na malha da decoração) ou pega do chão o que caiu da mesa
   track_bridge.gd       Recurso com os dados de uma ponte (trecho, altura, rampa, estilo)
   track_bridges.gd      Monta as pontes (tabuleiro, pilares, torre estaiada, arco, viaduto,
                         passarela de madeira)
@@ -472,8 +493,9 @@ scripts/
   item_box.gd           Caixa de item (gira e flutua no shader, estoura e volta)
   track_coins.gd        Moedas Ativos da pista (MultiMesh, giro no shader, coleta por
                         distância, voltam depois de 12 s)
-  track_obstacles.gd    Obstáculos que se mexem (pneus, ondas, tambores de coluna, bolas de neve): cada
-                        um é uma função do relógio da corrida, sem física
+  track_obstacles.gd    Obstáculos que se mexem (pneus, ondas, tambores de coluna, bolas de neve,
+                        coisas caindo da mesa no escritório): cada um é uma função do relógio
+                        da corrida, sem física
   mesh_merge.gd         Junta malhas primitivas numa só sem ler a malha de volta da GPU
                         (use no lugar de SurfaceTool.append_from); gera LODs se pedir
   render_scale.gd       Resolução do 3D: teto de pixels na web (telas Retina) e ajuste
@@ -494,7 +516,7 @@ scripts/
                         cores e ícones
   race_items.gd         Itens na corrida: sorteio, item guardado de cada kart, uso e poderes
                         (com o trilho do ofício da Superpreferência)
-  item_effects.gd       Efeitos 3D dos itens: raio, "−%" no céu, "§" de tinta, chuva de
+  item_effects.gd       Efeitos 3D dos itens: raio, "−%" no céu, kart preto de tinta, chuva de
                         moedas da Correção monetária, aura do Trânsito em julgado
   cessao_ghost.gd       Celerino-fantasma que assina o contrato da Cessão de crédito
   rpv_rocket.gd         Guia da RPV que enrola e vira foguete embaixo do kart
@@ -524,7 +546,8 @@ scripts/
                         tela dividida (split_screen.gd), cartões de modo, seletor de
                         opção, etiqueta do jogador, o painel "Quem vai jogar?" e a janela
                         de opções (options_panel.gd, volume_slider.gd, key_button.gd)
-shaders/                Céu com nuvens (e halo de 22°), terreno, água (e gelo), asfalto, neve batida e
+shaders/                Céu com nuvens (e halo de 22°), terreno, água (e gelo), asfalto, papel pautado
+                        e réguas (escritório), neve batida e
                         rio congelado, montes de neve, cristais de gelo, zebras, muretas com placas,
                         vegetação (com neve), pedra em blocos, painéis com logo, placas de curva,
                         turbos, rampas de pulo, caixas de item, moedas (com o "%" gravado no
@@ -949,6 +972,61 @@ para mudar:
   mais densa perto do chão (`fog_height`/`fog_height_density`; as fotos da tela de pistas a
   reduzem junto). O céu de noite usa `stars` e `city_glow` do `shaders/sky.gdshader` (tudo
   desligado nas outras pistas).
+- **Aquarium Track** (fundo do mar, ligado no Aquário Ativos; `scripts/track_aquarium.gd`):
+  a pista inteira fica bem abaixo de `water_level` (55 m no Aquário) e corre dentro de um
+  **túnel de vidro** (`shaders/glass_tunnel.gdshader`: quase transparente de frente, fresnel
+  nas bordas, emendas das placas e um reflexo correndo; costelas de aço a cada 12 m e o casco
+  escuro por baixo, em blocos de 40 amostras). O túnel segue o "cima" da pista, então torce
+  junto nas curvas inclinadas. Ali o kart anda **seco**: a corrida passa `Track.is_dry` para
+  `Kart.dry` e para a câmera; só nos trechos **CAMARA** ele fica submerso (veja Trechos
+  especiais). A largada fica numa **cúpula de vidro** (`DOME`, com a arquibancada lá dentro): o
+  vidro e a estrutura têm um **portal recortado** no formato do túnel em cada ponta
+  (`DOME_PORTAL`, com anel aceso), então a cúpula nunca passa por cima da pista; o túnel
+  começa em `DOME_REACH` m. O pórtico vira um anel de comporta. **Luzes:** cada costela do
+  túnel tem friso aceso, luz no alto e nos pés (cores alternadas), e há `OmniLight3D` sem
+  sombra a cada `LIGHT_SPACING` m no túnel, a cada dois postes nas câmaras, nas comportas,
+  na cúpula e nas cidades (somem a partir de `LIGHT_FADE_BEGIN` m); as cidades ganham
+  holofotes varrendo a água (`TrackCity.add_beam`) e o fundo, tufos de anêmonas acesas.
+  `aquarium_hoops` (fração, altura do centro, raio) põe **argolas** gigantes acesas no ar
+  para o pulo de uma rampa passar por dentro (área com o turbo das placas).
+  `aquarium_cities` (x, z, raio) põe as **cidades submersas**: cúpula com prédios
+  (`city_building.gdshader` em ciano), torres com anéis de luz e farol, cúpulas menores com
+  tubos de vidro e o logo no alto da torre maior (a primeira cidade ganha ruínas). Os bichos
+  são do `shaders/creature.gdshader` (modos 4–8: tubarão, baleia, arraia, água-viva acesa e
+  tartaruga, em MultiMesh, sem script); algas, corais, bolhas, naufrágio e raios de sol vêm
+  do `TrackSectionBuilder` (mergulho). No `track.gd` o piso vira azul-ardósia com faixas
+  acesas, zebras ciano e branco, muretas azul-petróleo com friso aceso
+  (`TrackAquarium.wall_colors`), o chão todo vira areia do fundo com cáusticas em qualquer
+  profundidade (`TrackTheme.aquarium_terrain_params`, `caustic_max_depth` no terreno) e a
+  água de cima é só a face de baixo da superfície. Nas pontes, as colunas do lado que sobe
+  numa curva inclinada somem (atravessariam a pista) e as paredes embaixo das curvas
+  inclinadas também (o casco do túnel fecha). O céu e a névoa azul de mar fundo ficam no
+  WorldEnvironment (névoa ~0,0085: as cidades aparecem a ~150 m).
+- **Office Track** (escritório gigante, ligado no Escritório Ativos; `scripts/track_office.gd`):
+  os karts são de brinquedo numa sala de escritório (escala: 1 cm = 25 cm; `TrackObstacles.DESK_HEIGHT`
+  = 18,75 m é o tampo das mesas, `TrackOffice.CEILING` = 78 m o forro). No `track.gd` a pista
+  vira papel pautado (`shaders/office_paper.gdshader`: folhas de `sheet_length` m emendadas
+  com fita, pauta azul, margem vermelha, furos e rabiscos, e o grid, a linha de chegada e o
+  logo a caneta), as muretas viram réguas (`shaders/office_ruler.gdshader`, mesma UV do
+  `wall.gdshader`), as zebras ficam amarelo e rosa (post-it), o chão vira carpete
+  (`TrackTheme.office_terrain_params`) e não há água (`water_level` bem abaixo do chão).
+  A sala fica `ROOM_MARGIN` m além da pista; o forro e as luminárias ficam no nó **Forro**
+  (as fotos de cima escondem). O traçado é todo no chão e o carpete é plano (o terreno não
+  segue a pista e tem colisão: segura quem cai); o que sobe são as **pontes**. Onde a pista
+  está na altura do tampo (`DESK_H` − 0,1 m ou mais, fora dos vãos) fica a bancada de mesas
+  (duas fileiras de costas, pés de metal que não caem em cima da pista de baixo, monitores,
+  teclados e canecas de fora das muretas, cadeiras e funcionários sentados), e lá a pista
+  não tem malha (`Track._hidden_mask`: papel, zebras e réguas somem, a colisão fica — o kart
+  anda no tampo, com as muretas invisíveis); no resto que está no alto, uma prancha de
+  papelão em cima de pilhas de livros. A mesa começa no fim do vão de uma rampa de
+  asa-delta (`glide_launch` forte: o kart sai da rampa de papelão e plana até o tampo) e
+  termina num vão sem rampa (`kicker` desligado): a beirada da mesa, de onde o kart cai.
+  Toda a decoração desvia da pista pela grade de amostras (`_track_distance`,
+  `_floor_distance`); `tools/escritorio/vazamentos_escritorio.gd` confere. Os funcionários (`scripts/office_worker.gd`) são peças simples posadas por
+  cinemática inversa (quadril, pés e mãos; joelhos e cotovelos se ajeitam): os que andam têm
+  um caminho fechado nas áreas livres, os sentados e os que torcem na largada são assados na
+  malha da decoração (`OfficeWorker.bake`), sem nó por peça. Os **obstáculos** do escritório
+  ficam em `track_obstacles.gd` (`Kind.OBJETO`, veja **Obstáculos**).
 - **Paisagem:** além das alturas, `hill_bias` (colinas mais altas/baixas), `terrace_step`
   (colinas em degraus, como mesas de deserto) e `sea_distance` (a partir dessa distância da
   pista o chão desce para o mar — vira uma ilha), com `sea_depth` (profundidade do mar) e
@@ -994,6 +1072,18 @@ No nó raiz, em **Rampas**, acrescente itens (`TrackRamp`) com:
 - **Width / Offset:** largura em fração do asfalto e para que lado ela fica (rampa estreita
   num lado da pista = atalho opcional).
 - **Turbo:** a rampa vira uma placa de turbo (pulo longo).
+- **Vão** (`gap`, `landing_length`, `landing_height`, `trench`, `trench_reach`): um
+  **buraco** de `gap` m logo depois da borda — sem asfalto, muretas nem colisão — e, do
+  outro lado, uma **rampa de pouso** que desce `landing_height` m em `landing_length` m.
+  Com `trench`, o chão embaixo é cavado numa fenda funda atravessando a pista (desligue
+  quando a pista já está alta, em cima de ponte). Com vão, todo kart decola com pelo menos
+  `TrackRamp.GAP_MIN_LAUNCH` (105%) da velocidade máxima, e quem cai no buraco volta para a
+  pista do outro lado (o vão entra em `Track.gap_spans`, como o do vale). Uma ponte não pode
+  passar por cima do vão: divida-a em duas. Deixe o buraco bem menor que o pulo mais curto
+  (no 50cc).
+- **Kicker** (grupo "Vão"): desligado, não há rampa nenhuma — só o vão. A pista acaba na
+  borda e o kart cai até o que houver embaixo (a beirada da mesa do Escritório Ativos, com
+  a pista no chão 18,75 m abaixo).
 
 Ponha as rampas em retas, com uns 45 m livres depois da borda (no ar o kart vai quase reto).
 No trecho do pulo a pista ganha paredes invisíveis em cima das muretas, para o kart nunca
@@ -1002,7 +1092,7 @@ sair da pista pelo ar; e se ele chegar torto, a rampa o endireita um pouco na de
 ### Rampas de asa-delta
 
 Uma rampa com **Glider** ligado (grupo "Asa-delta" do `TrackRamp`) vira rampa de asa-delta:
-o kart decola sempre com a mesma subida (15 m/s, não importa a velocidade) e com pelo
+o kart decola sempre com a mesma subida (**Glide Launch**, 15 m/s, não importa a velocidade) e com pelo
 menos 88% da velocidade máxima (`Kart.GLIDE_MIN_LAUNCH`), a asa abre 0,4 s depois e ele
 desce a 2 m/s (0,8 m/s segurando o freio), na velocidade máxima dele; depois de 4,5 s
 planando a asa "cansa" e desce cada vez mais rápido, então o voo sempre acaba. Em chão
@@ -1012,7 +1102,10 @@ paredes invisíveis do voo têm 32 m de altura e vão até **Glide Distance** m 
 borda. As rampas atuais usam 14 m de subida, 2,2 m de altura, 26° e **Full Width** (de
 mureta a mureta).
 
-Hoje todas ficam na beira de um vale (veja **Vale da asa-delta**). Sem vale, ponha a rampa
+Quase todas ficam na beira de um vale (veja **Vale da asa-delta**); no Escritório Ativos a
+rampa (Glide Launch 24 m/s, borda 12,5 m acima do chão) tem um vão de 48 m e o kart sobe
+até o tampo da mesa (18,75 m) — com 24 m/s ele chega à beira da mesa 5–6 m acima dela em
+qualquer cilindrada, e passada a beira a asa desce para pousar. Sem vale, ponha a rampa
 onde caibam uns 150 m de pista sem outro trecho passando por cima, sem rampa de pulo,
 obstáculos ou caixas embaixo do voo — caixas e turbos ficam logo depois da aterrissagem.
 Para conferir, rode a sonda de voos de `tools/asas/` ou a de trechos de `tools/pistas/`.
@@ -1039,6 +1132,17 @@ No nó raiz, em **Trechos especiais**, acrescente itens (`TrackSection`). Cada u
   descidas). No gelo a aderência cai para 24% (o kart desliza): evite curvas com menos
   de ~75 m de raio.
 - **VALE:** veja abaixo.
+- **CAMARA:** câmara aberta do aquário (só com `aquarium_track`): a pista fica na altura
+  dela, o túnel de vidro termina numa **comporta** em cada ponta (anel com faixas de aviso,
+  portas de vidro abertas para fora, luzes âmbar, letreiro, cortina de bolhas e a **parede
+  de água** — `shaders/water_membrane.gdshader`, que mostra o mar atrás distorcido, com
+  ondas e a borda acesa) e, lá dentro, o kart fica **debaixo d'água** (gravidade ×0,5;
+  névoa azul clara com 13% da densidade do mergulho, imagem mais clara e a tela d'água
+  mais fraca — `Hud.set_underwater_look`; bolhas, cáusticas no asfalto). Postes acesos ligados por uma linha de luz
+  marcam as bordas, e paredes invisíveis de `TrackAquarium.CHAMBER_WALL_HEIGHT` m seguram
+  os pulos. As moedas no arco das rampas dali seguem a gravidade menor (e a descida da
+  pista). Deixe o trecho comprido o bastante para o pulo cair dentro dele no 150cc (no
+  Aquário: a rampa do abismo em 0,756 cai até ~0,81, com a câmara até 0,83).
 - **RASO:** baixio de praia — a pista desce até **Depth** m (~0,2) abaixo da água e o chão
   em **Basin** m vira um banco de areia raso. O kart pisa `Kart.Surface.AGUA_RASA`
   (velocidade ×0,96, aceleração ×0,9, aderência ×0,9), nunca conta como submerso, joga água
@@ -1097,6 +1201,14 @@ No nó raiz, em **Obstáculos**: `obstacle_zones` são os trechos (frações da 
 vem do cenário (pneus gigantes quicando no Campo, ondas na Praia, tambores de coluna no Deserto, neve
 na Neve; o Circuito está sem trechos, mas os pneus continuam prontos para usar) e os
 ajustes de cada tipo ficam em `track_obstacles.gd` (`ROLLERS`, constantes `WAVE_*`).
+No escritório (`office_track`) cada trecho ganha uma mesa ao lado da pista (o tampo passa
+por cima do acostamento, os pés ficam fora da mureta) com dois objetos (`OBJECTS`: lápis,
+rolo de fita e caneca) e, do outro lado da pista, um funcionário para cada um. O ciclo
+(`OBJ_PERIOD`, 10 s, tempos `OBJ_*`): o objeto escorrega no tampo até a beirada, cai
+(com a sombra crescendo no chão), quica, rola atravessando a pista e para junto da outra
+mureta; o funcionário agacha, pega, levanta e joga de volta na mesa. Bate no kart enquanto
+está na pista (caindo, rolando ou parado); no ar, no alto, não. O lado da mesa alterna a
+cada trecho.
 Ponha os trechos em lugares sem ponte, rampa, caixas nem turbo, com ~30 m de chão livre
 dos dois lados (os obstáculos vêm de fora da mureta). As bolas de neve descem do lado
 mais alto e as ondas vêm do lado mais baixo (o mar), escolhidos sozinhos pelo terreno.

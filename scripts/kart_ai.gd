@@ -101,7 +101,7 @@ func setup(p_kart: Kart, p_track: Track, p_line: RacingLine, p_karts: Array[Kart
 	_lane = randf_range(-1.0, 1.0) * line.limit * 0.4
 	var inner_half := track.road_width * 0.5 - track.curb_min_width - 0.1
 	for r in track.ramps:
-		if r == null:
+		if r == null or not r.kicker:
 			continue
 		var half := inner_half * r.width
 		_ramps.append({
