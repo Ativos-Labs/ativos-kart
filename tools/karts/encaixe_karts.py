@@ -64,7 +64,7 @@ REF_BAR_SPREAD = 0.161  # meia distância entre as manoplas na pose
 # manoplas 0,5), então o tamanho sai da proporção com os karts (comprimento entre 1,11 e
 # 1,52 m, altura até a do Cometa, cabeça do piloto perto da do Cometa) e o IK cobre mãos
 # e pés (foot_point na pedaleira).
-BIKE_FIT = 0.7
+BIKE_FIT = 0.75
 
 # S de cada veículo, no espaço do .tres ANTES do encaixe (medido na linha central com
 # mapas de ocupação de 1 cm; padrão = o vinco medido no Blender pelo documento). Depois

@@ -566,6 +566,7 @@ data/personagens/jarbas.tres         Dados do Jarbas (+ jarbas_esqueleto.tres: o
 data/personagens/henrique.tres       Dados do Henrique (+ henrique_esqueleto.tres)
 data/personagens/ulysses.tres        Dados do Ulysses (+ ulysses_esqueleto.tres)
 data/personagens/rafael.tres         Dados do Rafael (+ rafael_esqueleto.tres)
+data/personagens/marilia.tres        Dados da Marília (+ marilia_esqueleto.tres)
 data/rivais/*.tres                   Adversários do computador (Celerino recolorido)
 data/asas/*.tres                     Asas-deltas (Asa Rubra, Asa Ativos, Bandeirada, Pôr do Sol)
 assets/models/asas/                  Asa-delta (asa_delta.glb) e a textura de cada asa,
@@ -582,6 +583,8 @@ assets/models/personagens/ulysses.glb    Modelo do Ulysses (+ ulysses_atlas.png 
                                      ulysses_animacoes.res), gerados por tools/personagens/
 assets/models/personagens/rafael.glb     Modelo do Rafael (+ rafael_atlas.png e
                                      rafael_animacoes.res), gerados por tools/personagens/
+assets/models/personagens/marilia.glb    Modelo da Marília (+ marilia_atlas.png e
+                                     marilia_animacoes.res), gerados por tools/personagens/
 scenes/props/garrafa_cerveja.tscn    A long neck do gesto do Rafael (scripts/garrafa_cerveja.gd;
                                      rótulo de tools/personagens/build_garrafa.py)
 assets/models/moeda/moeda.glb        Moeda Ativos (gerada por tools/moeda/build_moeda.py)
@@ -591,7 +594,7 @@ tools/karts/                         Gera bolido/cometa/motoca/bugre.glb e o
                                      pelas logos da Ativos) e escala cada kart para os
                                      pilotos (encaixe_karts.py, veja "Encaixe piloto ×
                                      kart"). O Godot ignora a pasta tools/.
-tools/personagens/                   Prepara o Jarbas, o Henrique, o Ulysses e o Rafael: limpa o
+tools/personagens/                   Prepara o Jarbas, o Henrique, o Ulysses, o Rafael e a Marília: limpa o
                                      modelo e junta as texturas num atlas
                                      (build_personagem.py), monta as animações
                                      (gerar_animacoes.gd) e confere o encaixe em cada
@@ -626,9 +629,9 @@ macos/                               Export do aplicativo macOS (veja macos/READ
 
 ## Os pilotos
 
-São cinco pilotos jogáveis: o **Celerino** (folha de papel, mascote da Ativos), o
+São seis pilotos jogáveis: o **Celerino** (folha de papel, mascote da Ativos), o
 **Jarbas** (piloto de macacão e luva), o **Henrique** (de boné e barba), o **Ulysses**
-(de topete e macacão preto) e o **Rafael** (de barba curta e sorrisão). Todos usam o mesmo `CharacterRig`; o que muda de um para o
+(de topete e macacão preto), o **Rafael** (de barba curta e sorrisão) e a **Marília** (de coque e óculos). Todos usam o mesmo `CharacterRig`; o que muda de um para o
 outro (nomes dos ossos, animações extras, jeito de pilotar) fica no
 `CharacterSkeleton` de cada um (`scripts/character_skeleton.gd`: os valores padrão são
 os do Celerino; o do Jarbas é `data/personagens/jarbas_esqueleto.tres`).
@@ -636,7 +639,8 @@ os do Celerino; o do Jarbas é `data/personagens/jarbas_esqueleto.tres`).
 **Ao ser escolhido** na seleção de personagem, cada um faz o seu gesto, com o corpo
 inteiro: o Celerino toca guitarra invisível (e termina com o braço esticado fazendo
 chifrinho), o Jarbas cruza os braços se achando, o Henrique aponta para quem está
-escolhendo, o Ulysses arruma o cabelo e o Rafael tira uma long neck de trás das costas,
+escolhendo, o Ulysses arruma o cabelo, a Marília (por enquanto, até ganhar um gesto próprio) comemora
+com os braços para cima, como o padrão do jogo, e o Rafael tira uma long neck de trás das costas,
 ergue a garrafa e grita "SEXTOUU!" (a boca fala, com um balão de quadrinho ao lado), e
 termina num brinde para quem está escolhendo, com uma piscadela. A garrafa e o balão só
 existem durante o gesto (`pick_prop`, `pick_shout` no `.tres`; `scripts/pick_extras.gd`)
@@ -692,26 +696,32 @@ original por `tools/personagens/` (README lá, com todos os números).
   `CharacterMesh` junta tudo numa superfície (`shaders/character_textured.gdshader`). No
   multijogador, o jogador que repete o Jarbas corre com o azul do macacão na cor dele.
 
-O **Henrique** e o **Ulysses** seguem o mesmo caminho do Jarbas (encaixe com a
+O **Ulysses** segue o mesmo caminho do Jarbas (encaixe com a
 `POSE_Kart`, expressões próprias, gestos do Celerino, `idle_stand`, atlas numa
-superfície). Os três vieram do Blender com esqueleto, poses e expressões, já nas
-proporções finais. O **Rafael** também, com uma diferença: o rosto dele é feito de shape
-keys (sorriso, piscada, sobrancelhas e os visemas da fala), não de ossos. O build separa o
+superfície). Os dois vieram do Blender com esqueleto, poses e expressões, já nas
+proporções finais. O **Henrique** e o **Rafael** também, com uma diferença: o rosto deles é
+feito de shape keys (sorriso, piscada, sobrancelhas e os visemas da fala), não de ossos (o
+Henrique foi refeito assim: 35 blend shapes, as mesmas 34 animações do Rafael). O build separa o
 rosto numa malha com os blend shapes, o `CharacterMesh` junta o corpo numa superfície e o
 rosto noutra (só os ~5 mil vértices do rosto pagam a mistura dos blend shapes a cada
 quadro) e as camadas de rosto e de piscada do `CharacterRig` mexem neles pelo nome. Os
-quatro têm ossos auxiliares no quadril (o Ulysses e o Rafael também no meio do
+cinco têm ossos auxiliares no quadril (o Ulysses e o Rafael também no meio do
 cotovelo e do joelho) que giram metade do osso seguinte (no Blender é uma restrição; no
-jogo, `follow_bones` no `CharacterSkeleton`), para a dobra não murchar. Detalhes e números
-em `tools/personagens/README.md`.
+jogo, `follow_bones` no `CharacterSkeleton`), para a dobra não murchar. A **Marília** não tem
+rosto animado: o modelo dela é uma malha só, com o rosto pintado na textura, sem ossos de
+rosto nem de olho, sem shape keys e só com `POSE_Kart` e `POSE_Moto`. Ela não ganha
+expressões, piscada nem olhar (o `CharacterRig` ignora esses pedidos quando o
+`CharacterSkeleton` não tem `face`), mas pilota, comemora com os braços e faz o resto como os
+outros, com a mão direita de pegada própria (a pose dela é assimétrica, como a do Henrique).
+Detalhes e números em `tools/personagens/README.md`.
 
 ### Encaixe piloto × kart (tamanho dos karts e dos pilotos)
 
 Segue o documento "Encaixe Piloto × Kart" (medidas da cena Proporcoes_Finais do
 kart-compare.blend):
 
-- **Os pilotos nunca mudam de escala.** Jarbas, Henrique, Ulysses e Rafael entram em escala
-  1 (os `.glb` já estão em metros: 1,03, 1,06, 1,03 e 1,03 m de altura) em todo veículo,
+- **Os pilotos nunca mudam de escala.** Jarbas, Henrique, Ulysses, Rafael e Marília entram em escala
+  1 (os `.glb` já estão em metros: 1,03, 1,06, 1,03, 1,03 e 0,98 m de altura) em todo veículo,
   nos menus e na corrida. Por isso o `race_scale` (escala do conjunto na corrida) fica em 1:
   ele encolheria o piloto junto.
 - **O veículo é que se ajusta:** cada kart foi escalado pela distância do assento (S, o
@@ -721,11 +731,11 @@ kart-compare.blend):
   (as escalas pela horizontal e pela vertical diferem mais de 10%), vale a horizontal
   (alcance dos braços) e o IK das mãos cuida da altura. O tamanho de cada kart sai disso:
   o Padrão tem 1,13 m de comprimento; os outros, de 1,11 m (Bugre) a 1,52 m (Cometa).
-- **A moto** fica com 0,7 da escala pelo ΔZ do selim ao guidão (`BIKE_FIT`, em
+- **A moto** fica com 0,75 da escala pelo ΔZ do selim ao guidão (`BIKE_FIT`, em
   `KartData` e no `encaixe_karts.py`). O guidão da Motoca é baixo, largo e reto, e os
   critérios dos braços se contradizem (ΔZ pede 1,0, ΔY 1,4, a largura das manoplas 0,5);
-  então o tamanho dela sai da proporção com os karts: 1,17 m de comprimento, 0,65 m de
-  altura e o topo da cabeça do piloto a 1,16–1,18 m (no Cometa, 1,11–1,14 m). As mãos
+  então o tamanho dela sai da proporção com os karts: 1,25 m de comprimento, 0,70 m de
+  altura e o topo da cabeça do piloto a 1,20–1,22 m (no Cometa, 1,11–1,14 m). As mãos
   alcançam as manoplas por IK (cotovelos a 81–94°) e os pés apoiam numa pedaleira na
   lateral do motor (`foot_point`), com o joelho a 115–119°, na faixa dos karts (113–124°
   na `POSE_Kart`). Antes ela tinha 1,68 m e `race_scale` 0,8, que deixava o piloto com 80%
@@ -734,7 +744,8 @@ kart-compare.blend):
   sentada (`POSE_Kart`, ou `POSE_Moto` na moto) leva o corpo ao banco e as mãos ao volante.
   No Kart Padrão o resultado é o do documento: topo da cabeça a 0,836 / 0,872 / 0,839 m
   (Jarbas / Henrique / Ulysses), punho a 8,8 / 5,3 / 6,1 cm da pega, quadril 10 cm acima do
-  assento. O Rafael tem a mesma `POSE_Kart` e as mesmas mãos do Ulysses: 0,836 m e 6,1 cm.
+  assento. O Rafael tem a mesma `POSE_Kart` e as mesmas mãos do Ulysses: 0,836 m e 6,1 cm. A Marília,
+  mais baixa: 0,804 m e punho a 6,3 / 6,0 cm.
 - `python3 tools/karts/encaixe_karts.py` imprime a conferência de cada kart (k, erro do
   volante, diâmetro da pega, inclinação do volante); com `--gravar`, escala um kart novo (e
   incorpora um `race_scale` diferente de 1 ao tamanho do modelo).
@@ -1306,7 +1317,7 @@ sem certificado (veja os READMEs de cada pasta).
   emblema "A" no primeiro; adesivos da Ativos nos outros). Veja
   `assets/models/karts/CREDITOS.txt`.
 - Celerino: mascote da Ativos (`assets/models/personagens/`).
-- Jarbas, Henrique, Ulysses e Rafael: pilotos da Ativos (`assets/models/personagens/*.glb`,
+- Jarbas, Henrique, Ulysses, Rafael e Marília: pilotos da Ativos (`assets/models/personagens/*.glb`,
   preparados a partir de `tools/personagens/originais/*-piloto.glb`).
 - Garrafa do Rafael: modelo e rótulo ("Sextou") originais, feitos por código
   (`scripts/garrafa_cerveja.gd`, `tools/personagens/build_garrafa.py`).

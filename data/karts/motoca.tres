@@ -6,17 +6,17 @@
 
 [sub_resource type="Resource" id="Resource_saida1"]
 script = ExtResource("3_exhaust")
-position = Vector3(-0.131643, 0.321793, 0.483773)
+position = Vector3(-0.141046, 0.344778, 0.518328)
 direction = Vector3(0, 0.39, 0.92)
-radius = 0.024378
-length = 0.379217
+radius = 0.026119
+length = 0.406304
 
 [sub_resource type="Resource" id="Resource_saida2"]
 script = ExtResource("3_exhaust")
-position = Vector3(0.143019, 0.321793, 0.483773)
+position = Vector3(0.153235, 0.344778, 0.518328)
 direction = Vector3(0, 0.39, 0.92)
-radius = 0.024378
-length = 0.379217
+radius = 0.026119
+length = 0.406304
 
 [resource]
 script = ExtResource("1_data")
@@ -24,31 +24,31 @@ display_name = "Motoca"
 description = "A moto do grid: levíssima, arranca rápido e faz as curvas mais fechadas — mas qualquer encostão a tira da linha."
 credits = "Modelo por amogusstrikesback2 (Sketchfab) — CC BY 4.0, modificado"
 model_scene = ExtResource("2_model")
-model_scale = 0.677174
+model_scale = 0.725544
 model_rotation_degrees = Vector3(0, -90, 0)
-model_offset = Vector3(0, 0.034671, 0.204235)
+model_offset = Vector3(0, 0.037147, 0.218823)
 turn_lean_degrees = 28.0
-hitbox_size = Vector3(0.507881, 0.338587, 1.083478)
+hitbox_size = Vector3(0.544158, 0.362772, 1.160869)
 acceleration = 4
 handling = 5
 weight = 1
 front_wheels = PackedStringArray("RodaFrente")
 rear_wheels = PackedStringArray("RodaTras")
-front_wheel_radius = 0.159271
-rear_wheel_radius = 0.161438
-seat_point = Vector3(0, 0.47673, 0.178774)
-seat_position = Vector3(0, 0.487565, 0.238365)
+front_wheel_radius = 0.170647
+rear_wheel_radius = 0.172969
+seat_point = Vector3(0, 0.510782, 0.191544)
+seat_position = Vector3(0, 0.522391, 0.255391)
 steering_wheel_nodes = null
-steering_wheel_center = Vector3(0.005417, 0.588329, -0.070426)
+steering_wheel_center = Vector3(0.005804, 0.630352, -0.075456)
 steering_wheel_axis = Vector3(0, 0.3, 0.95)
-steering_wheel_radius = 0.224822
+steering_wheel_radius = 0.240881
 hand_angle = 90.0
-hand_grip_point = Vector3(0.230239, 0.588329, -0.069884)
+hand_grip_point = Vector3(0.246685, 0.630352, -0.074876)
 hand_grip_axis = Vector3(-0.96, 0.17, -0.223)
-seat_back_point = Vector3(0, 0.487565, 0.303374)
-seat_front_z = 0.162522
-floor_height = 0.325044
-foot_spread = 0.065009
-foot_point = Vector3(0.146, 0.3557, 0.0868)
-seat_foot_point = Vector3(0.19, 0.4, 0.16)
+seat_back_point = Vector3(0, 0.522391, 0.325044)
+seat_front_z = 0.174131
+floor_height = 0.348261
+foot_spread = 0.069652
+foot_point = Vector3(0.156429, 0.381107, 0.093)
+seat_foot_point = Vector3(0.203571, 0.428571, 0.171429)
 exhausts = Array[ExtResource("3_exhaust")]([SubResource("Resource_saida1"), SubResource("Resource_saida2")])

@@ -28,7 +28,7 @@ const REF_BAR := Vector3(0.0, 0.502, -0.326)
 ## Motoca é baixo, largo e reto (os critérios dos braços pedem de 0,5 a 1,4); o tamanho sai
 ## da proporção com os karts (comprimento, altura e a cabeça do piloto perto da do Cometa)
 ## e o IK cobre mãos e pés. Igual a BIKE_FIT em tools/karts/encaixe_karts.py.
-const BIKE_FIT := 0.7
+const BIKE_FIT := 0.75
 ## Quanto a cabeça fica mais alta na POSE_Moto que na POSE_Kart, acima da origem do piloto
 ## (topo da cabeça na Motoca 0,970/0,988/0,966/0,972 m contra 0,836/0,872/0,839/0,836 m no
 ## Kart Padrão: Jarbas, Henrique, Ulysses e Rafael).

@@ -741,6 +741,11 @@ func _bake_static(layer: Layer) -> void:
 func _add_layer(anim_name: StringName, mask: StringName, group: StringName, additive := false) -> Layer:
 	var anim: Animation = _anims.get(anim_name)
 	if anim == null:
+		# Piloto sem rosto (a Marília: sem ossos de rosto nem blend shapes, `face` vazio no
+		# esqueleto): não há expressão, olhar nem piscada para tocar, e o jogo as pede em
+		# toda parte (a expressão padrão, as reações, a piscada a cada poucos segundos).
+		if skeleton_data.face.is_empty() and (group == &"face" or group == &"eyes" or group == &"blink"):
+			return null
 		push_warning("Animação não encontrada: %s" % anim_name)
 		return null
 	var layer := Layer.new()

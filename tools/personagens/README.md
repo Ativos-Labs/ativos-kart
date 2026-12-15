@@ -1,22 +1,27 @@
-# Jarbas, Henrique, Ulysses e Rafael — modelos e animações
+# Jarbas, Henrique, Ulysses, Rafael e Marília — modelos e animações
 
-O Jarbas, o Henrique, o Ulysses e o Rafael são os pilotos jogáveis de proporção de gente. Ao contrário do
+O Jarbas, o Henrique, o Ulysses, o Rafael e a Marília são os pilotos jogáveis de proporção de gente. Ao contrário do
 Celerino (folha de papel, braço elástico), eles têm esqueleto estilo Mixamo, textura e
 cotovelos. Esta pasta guarda os modelos originais e os passos que os preparam para o
 jogo. O Godot ignora `tools/` (`.gdignore`).
 
-Os quatro vêm do Blender já nas proporções finais e em metros (1,03, 1,06, 1,03 e 1,03 m de
+O que um piloto novo precisa ter no Blender (medidas, ossos, clipes, encaixe no kart)
+está em `PREREQUISITOS_PILOTO.md`.
+
+Os cinco vêm do Blender já nas proporções finais e em metros (1,03, 1,06, 1,03, 1,03 e 0,98 m de
 altura) e entram no jogo em escala 1, pelo padrão "Encaixe piloto × kart" (veja abaixo e
 o README do jogo).
 
 | Arquivo | O que é |
 |---|---|
 | `originais/jarbas-piloto.glb` | Modelo do Jarbas como veio do Blender: 95 ossos (com controles de IK e 2 auxiliares no quadril), 27 texturas da Tripo, 2 logos, 10 animações (`ANIM_Piscar`, `EXP_*`, `POSE_Kart`, `POSE_Moto`) e o volante/guidão de referência |
-| `originais/henrique-piloto.glb` | Modelo do Henrique: o mesmo esqueleto de 95 ossos do Jarbas (com os nomes iguais), as mesmas 10 animações feitas para ele, 1 textura de 4096 px (+ normal), 2 logos e o volante/guidão de referência |
+| `originais/henrique-piloto.glb` | Modelo do Henrique (refeito com **rosto em shape keys**, como o do Rafael): o esqueleto de 95 ossos do Jarbas (com os nomes iguais), 1 textura de 4096 px (+ normal) mais as do rosto (boca e olhos), 2 logos, o volante/guidão de referência, 35 shape keys em `Henrique_Corpo` e 34 animações (as 10 de sempre, mais expressões, olhar, fala `ANIM_Fala` e os visemas `VIS_*`). Leva também `Palpebras` e `_REF_Corpo_original`, escondidas, que o build tira |
 | `originais/ulysses-piloto.glb` | Modelo do Ulysses: 99 ossos (os do Jarbas + 4 auxiliares de cotovelo e joelho), as mesmas 10 animações, 2 texturas de 4096 px (cabeça da Tripo e corpo), 2 logos e o volante/guidão de referência |
 | `originais/rafael-piloto.glb` (+ `.blend`) | Modelo do Rafael: o esqueleto do Ulysses (99 ossos), 1 textura de 4096 px da Tripo + boca e olhos de 1024, e o **rosto em shape keys** (35, veja abaixo), com 34 animações (as 10 de sempre, mais expressões, olhar, fala `ANIM_Fala` e os visemas `VIS_*`) |
+| `originais/marilia-piloto.glb` | Modelo da Marília, **sem rosto animado**: uma malha só (`Marilia_Corpo`, 1 material, 1 textura da Tripo com o rosto pintado), 77 ossos (esqueleto Mixamo com controles de IK; **nenhum osso de rosto ou de olho**; auxiliar só no quadril, `Quadril_Meio.L/R`), nenhum shape key e só 2 animações: `POSE_Kart` e `POSE_Moto` |
 | `build_personagem.py` | Passo 1 (Python + Pillow): grava `assets/models/personagens/<nome>.glb` |
 | `gerar_animacoes.gd` | Passo 2 (Godot headless): grava `assets/models/personagens/<nome>_animacoes.res` |
+| `medir_pegada.gd` | Mede a pegada das mãos no volante (`grip_point`, `grip_axis`) a partir da `drive_kart` do piloto e imprime as linhas do `.tres` do esqueleto (veja "Encaixe") |
 | `gestos_escolha.gd` | Gestos de escolha (o que cada piloto faz ao ser escolhido na seleção), usado pelo passo 2; vale também para o Celerino |
 | `quadros_gesto.gd` | Grava glb de um piloto em vários instantes do gesto de escolha (malhas deformadas na CPU) |
 | `render_gestos.py` | Renderiza esses glb no Blender e monta uma folha (uma linha por vista, uma coluna por quadro) |
@@ -31,7 +36,7 @@ O kart de cada um, o tamanho dos veículos e a medida do assento ficam em
 ## Regerar
 
 ```sh
-python3 tools/personagens/build_personagem.py jarbas     # ou henrique, ulysses, rafael
+python3 tools/personagens/build_personagem.py jarbas     # ou henrique, ulysses, rafael, marilia
 Godot --headless --path . --import
 Godot --headless --path . -s res://tools/personagens/gerar_animacoes.gd -- jarbas
 ```
@@ -67,7 +72,9 @@ parte da Tripo) viram uma peça só do atlas; mapas de normal e metal/rugosidade
 - Tira o volante e o guidão de referência (`Ref_*`) e os desenhos de controle (`WGT_*`),
   as cores de vértice (`COLOR_n`) e o segundo UV.
 - Tira os 25 ossos sem peso (IK, polos, alvos do olhar, pontas dos dedos e dos pés): sobram
-  70 no Jarbas e no Henrique e 74 no Ulysses. No Godot eles não fazem nada e o
+  70 no Jarbas, 74 no Ulysses, 58 no Henrique (como o Rafael, sem os ossos de lábio,
+  sobrancelha e pálpebra, que não têm peso: ficam `Mandibula` e `Olho.L/R`) e 55 na Marília
+  (nenhum osso de rosto no modelo). No Godot eles não fazem nada e o
   `CharacterRig` percorre todos os ossos a cada quadro. A raiz (`Raiz`) fica. Os ossos
   `mixamorig:Xxx` viram `Xxx`.
 - Junta as texturas e os logos num atlas de 2048 × 2048 (`<nome>_atlas.png`, extraído pelo
@@ -87,6 +94,13 @@ parte da Tripo) viram uma peça só do atlas; mapas de normal e metal/rugosidade
   usam só parte da área; recortadas por ilha (os triângulos ligados pelos vértices ou pelo
   mesmo ponto do UV), as peças entram maiores no atlas (escala 0,38). Os vãos entre as
   peças pegam a cor das bordas.
+  O Henrique também usa (desde o modelo refeito): a textura da Tripo tem pele, boné e macacão
+  em ilhas coladas e sem folga, e sem ilhas o preenchimento do fundo de uma ilha vinha da
+  vizinha azul, o que deixava fios azuis no rosto (testa, bochechas, nariz). Por ilha, cada
+  peça só enche o fundo com a própria cor (escala 0,43).
+- **Fundo preenchido antes de reduzir.** Cada peça tem o fundo das ilhas preenchido na
+  resolução original e só depois é reduzida (a redução mistura uns 7 px em volta; reduzir
+  antes puxava o azul do fundo para as bordas). A máscara encolhe 1 px antes de preencher.
 - **Aba do boné sem sombra (Henrique).** Com sombras ligadas, a aba projetava uma sombra
   grande em diagonal sobre olho, testa e bochecha. Os 80 triângulos dela vão para uma
   primitiva com uma cópia do material chamada `SemSombra_Aba_Bone` (`no_shadow` em
@@ -99,11 +113,16 @@ parte da Tripo) viram uma peça só do atlas; mapas de normal e metal/rugosidade
 Com tudo numa textura só, o `CharacterMesh` junta o piloto numa superfície
 (`shaders/character_textured.gdshader`), como faz com o Celerino.
 
-- **Shape keys (Rafael).** As malhas escondidas no `.blend` saem (`drop` em `CHARACTERS`:
-  as pálpebras à parte, `Palpebras`, e a cópia do corpo sem esqueleto,
+- **Shape keys (Rafael e Henrique).** As malhas escondidas no `.blend` saem (`drop` em
+  `CHARACTERS`: as pálpebras à parte, `Palpebras`, e a cópia do corpo sem esqueleto,
   `_REF_Corpo_original`). As primitivas que algum shape key mexe vão para uma malha
   própria, `Rafael_Rosto`, com os shape keys e as trilhas de peso das animações; o resto do
-  corpo (`Rafael_Corpo`: tecido e sapatos) fica sem eles (`_split_shape_keys`). Os shape
+  corpo (`Rafael_Corpo`: tecido e sapatos) fica sem eles (`_split_shape_keys`). No Henrique o
+  boné (3,4 mil vértices) tem 13 vértices que as sobrancelhas mexem 0,4 mm: levá-lo para o
+  rosto triplicaria o custo dos blend shapes à toa, então `shape_min_move` (1 mm) deixa de
+  fora as primitivas que nenhum shape key mexe mais que isso (`Henrique_Rosto`: 6 primitivas,
+  `Henrique_Corpo`: tecido com a aba, sintético e cabelo). A aba sem sombra (abaixo) continua
+  valendo, porque o tecido ficou no corpo. Os shape
   keys vêm do Blender como accessors esparsos (só os vértices que mexem): o
   `tools/karts/gltf_util.py` lê e regrava assim. Os ossos de lábios, sobrancelhas e
   pálpebras não têm peso no Rafael e saem (sobram 62).
@@ -132,9 +151,12 @@ sentadas:
 | `gesture_point_forward`, `gesture_arms_crossed`, `gesture_hair_fix`, `gesture_sextou` | gesto de escolha de cada um (`gestos` em `CHARACTERS`), gerado por `gestos_escolha.gd` (veja abaixo) |
 | `face_sextou` (Rafael) | a fala animada do gesto dele (`falas` em `CHARACTERS`, `_face_timeline`, chaves em `gestos_escolha.gd`) |
 
-**Rosto por shape keys (Rafael).** Os sorrisos, sobrancelhas, piscada e a boca da fala são
-blend shapes da malha `Rafael_Rosto`, ligados no Blender por drivers a propriedades do osso
-`Controles` (o glb leva o resultado como trilhas de peso). No passo 2 as expressões levam
+**Rosto por shape keys (Rafael e Henrique).** Os sorrisos, sobrancelhas, piscada e a boca da fala são
+blend shapes da malha `Rafael_Rosto` (`Henrique_Rosto`), ligados no Blender por drivers a propriedades do osso
+`Controles` (o glb leva o resultado como trilhas de peso). O Henrique usa a mesma
+configuração do Rafael no passo 2 (`shapes`, `blink_shapes`, `faces`), sem `falas` nem
+`prop_grip`, e o `CharacterSkeleton` dele tem `face` só com `Mandibula`, `lids` vazio e os
+mesmos `corrective_shapes`. No passo 2 as expressões levam
 as trilhas de blend shape (`shapes`), a piscada só `eye_blink_L/R` (`blink_shapes`), e as
 caras de sorriso e de convencido usam as expressões dele (`face_smiling` =
 `EXP_Sorriso_Fechado`, `face_smug` = `EXP_Debochado`; `faces`). No jogo:
@@ -287,12 +309,15 @@ as regras; o jogo segue assim:
   barra dentro da mão fechada e a direção dela para o lado do polegar, no espaço do osso da
   mão. A pose do Henrique é assimétrica, então a mão direita dele tem pegada própria
   (`grip_point_right`/`grip_axis_right`).
+  `medir_pegada.gd -- <nome>` faz essa conta (o aro vem do Kart Padrão, via `KartVisual.hand_grip`)
+  e imprime as linhas prontas; ele reproduz os números do Jarbas e do Ulysses até a 4ª casa.
 
 | Piloto | `grip_point` (mão esquerda) | `grip_axis` | Punho → pega |
 |---|---|---|---|
 | Jarbas | (−0,0035; 0,0804; −0,0358) | (0,9956; 0,0004; −0,0932) | 8,8 cm |
 | Henrique | (0,0002; 0,0524; −0,0038); direita (0,0160; 0,0604; −0,0279) | (1; 0,0004; 0,0016); direita (−0,8769; 0,0004; −0,4808) | 5,3 / 6,8 cm |
 | Ulysses | (0,0001; 0,0604; −0,0038) | (1; 0,0004; 0,0004) | 6,1 cm |
+| Marília | (0,0034; 0,0548; −0,0323); direita (−0,0112; 0,0508; 0,0298) | (0,9943; 0; 0,1067); direita (0,9365; 0; 0,3507) | 6,4 / 6,0 cm |
 
 - **Volante longe ou baixo.** Nos veículos de volante bem mais baixo que o da referência
   (Cometa, Bugre) o punho passaria de 95% do braço esticado: o tronco inclina um
@@ -314,6 +339,41 @@ as regras; o jogo segue assim:
   restrição Copy Rotation, que o glb não leva; medido nas poses: 0,500). O `CharacterRig`
   refaz o giro deles a cada quadro, depois do IK (`follow_bones`, `follow_share`).
 
+### Marília
+
+A Marília é o único piloto **sem rosto animado**. O modelo dela (`marilia-piloto.glb`) é uma
+malha só com a textura da Tripo, o rosto (olhos, óculos, sorriso) pintado nela, e o esqueleto
+Mixamo do corpo, sem nenhum osso de rosto ou de olho e sem shape keys. Só tem as duas poses
+sentadas (`POSE_Kart`, `POSE_Moto`). Por isso nada do rosto foi implementado:
+
+- **Passo 1** (`"marilia": {"src": ...}` em `build_personagem.py`): sem nenhuma opção; o atlas
+  sai com 1 peça (escala 0,499) e o glb com 55 ossos.
+- **Passo 2** (`"no_face": true` em `gerar_animacoes.gd`): a biblioteca (31 animações) não leva
+  `face_*` (neutral, happy, surprised, angry, confused, sad, eepy, sleeping, smiling, smug,
+  screaming), `blink` nem `eyes_*`. O que fica: `drive_kart`, `drive_moto`, `idle`,
+  `idle_stand`, `gesture_*` de braço, `hand_*` e `body_*`.
+- **`CharacterSkeleton`** (`marilia_esqueleto.tres`): `face`, `eyes` e `lids` vazios, sem
+  `corrective_shapes`, `follow_bones` só com `Quadril_Meio.L/R`.
+- **`CharacterRig`**: quando o esqueleto não tem `face`, pedir expressão (`set_face`, a padrão
+  `face_happy`, as reações), olhar (`eyes_look_*`) ou piscada não faz nada e não avisa
+  "Animação não encontrada" (`_add_layer`). O jogo pede isso o tempo todo.
+- **Sem gesto de escolha próprio** (ainda): `pick_gesture` vazio, então a seleção usa os braços
+  para cima (`gesture_cheer`). Para criar o gesto, coreografe em `gestos_escolha.gd`, liste em
+  `gestos` e preencha `pick_gesture` no `.tres` (a expressão `pick_face` fica sem efeito).
+- **Pegada própria nas duas mãos.** A `POSE_Kart` dela é assimétrica (como a do Henrique); medida
+  com `medir_pegada.gd`: esquerda (0,0034; 0,0548; −0,0323) com eixo (0,9943; 0; 0,1067),
+  direita (−0,0112; 0,0508; 0,0298) com eixo (0,9365; 0; 0,3507).
+- **Mais baixa:** 0,98 m (cabeça a 0,78 m acima da origem do piloto no Kart Padrão, contra
+  0,836–0,872 dos outros; o osso `Head` fica 2 cm mais baixo que no modelo anterior, e é ele
+  que `poses_nos_karts.gd` usa). `portrait_offset` −0,55 (os olhos ficam a ~0,776 m, medidos a
+  0,205 m do topo da cabeça, como no modelo anterior) deixa o rosto na altura dos outros na
+  grade (constante: olho × 2,6 + deslocamento ≈ 1,465 em todos).
+
+Conferência (`poses_nos_karts.gd`, 2026-12-15): erro do IK das mãos 0,0 cm em todos os
+veículos, punho a 6,4 / 6,0 cm da pega, cotovelo 96–180°; joelho 114° (Padrão, Treino, Bólido),
+122° (Cometa), 107° (Bugre) e 121° na Motoca (pés na pedaleira). Corrida no Kart Padrão e na
+Motoca e seleção de personagem sem nenhum aviso.
+
 ### Conferência (`poses_nos_karts.gd`, 2026-11-21)
 
 Erro do IK das mãos 0,0 cm em todos os casos. "Virado" = maior esticada de braço com o
@@ -330,9 +390,9 @@ interno (180° = reto) e distância do centro do joelho ao aro.
 | Motoca (`POSE_Moto`, pés na pedaleira; 2026-11-30) | topo 0,970; 81°/84°; 1,00; joelho 115° | 0,988; 93°/94°; 1,00; 118°/119° | 0,966; 88°/90°; 1,00; 118° |
 
 O topo da cabeça é medido acima da origem do piloto (no Kart Padrão, o chão): no kart de
-referência sai igual ao documento (0,836 / 0,872 / 0,839 m). Na Motoca (escala 0,7 do ΔZ,
-`BIKE_FIT`) a origem do piloto fica a 0,195 m do chão: topo da cabeça a 1,16–1,18 m do
-chão (Cometa: 1,11–1,14). As manoplas ficam a ±0,225 m do meio (a pose segura a ±0,16) e
+referência sai igual ao documento (0,836 / 0,872 / 0,839 m). Na Motoca (escala 0,75 do ΔZ,
+`BIKE_FIT`) a origem do piloto fica a 0,23 m do chão: topo da cabeça a 1,20–1,22 m do
+chão (Cometa: 1,11–1,14). As manoplas ficam a ±0,241 m do meio (a pose segura a ±0,16) e
 mais perto e mais baixas que na pose: os cotovelos dobram mais que nos karts. O Rafael: topo
 0,972, cotovelos 82°/86°, joelho 115°/116°.
 
@@ -340,8 +400,12 @@ O **Rafael** tem a mesma `POSE_Kart` e as mesmas mãos do Ulysses (pegada recalc
 pontos do documento: igual até a 4ª casa): topo da cabeça 0,836, punho a 6,1 cm da pega,
 erro do IK 0,0 cm em todos os veículos, cotovelos e joelhos como os do Ulysses.
 
-Em `data/personagens/<nome>.tres`: `standard_fit` ligado, `showcase_scale` 1,85 nos quatro
+O **Henrique refeito** (rosto por shape keys) tem a mesma `POSE_Kart` de antes: a pegada medida de
+novo deu os mesmos números da tabela, e no Kart Padrão sai topo 0,869, punho a 5,3 / 6,8 cm da pega
+e erro do IK 0,0 cm em todos os veículos (`poses_nos_karts.gd`, 2026-12-15).
+
+Em `data/personagens/<nome>.tres`: `standard_fit` ligado, `showcase_scale` 1,85 nos cinco
 (em pé na seleção, todos na mesma escala), retrato `portrait_scale` 2,6 com
-`portrait_offset` −0,80 (Jarbas), −0,86 (Henrique), −0,75 (Ulysses) e −0,78 (Rafael), para
+`portrait_offset` −0,80 (Jarbas), −0,86 (Henrique), −0,75 (Ulysses), −0,78 (Rafael) e −0,55 (Marília), para
 os olhos ficarem na mesma altura da grade. Recoloração (jogador repetindo o personagem): só os
 pontos com matiz perto da `tint_reference` trocam de cor.
