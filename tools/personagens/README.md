@@ -1,6 +1,6 @@
-# Jarbas, Henrique, Ulysses, Rafael e Marília — modelos e animações
+# Jarbas, Henrique, Ulysses, Rafael, Marília e Padela — modelos e animações
 
-O Jarbas, o Henrique, o Ulysses, o Rafael e a Marília são os pilotos jogáveis de proporção de gente. Ao contrário do
+O Jarbas, o Henrique, o Ulysses, o Rafael, a Marília e o Padela são os pilotos jogáveis de proporção de gente. Ao contrário do
 Celerino (folha de papel, braço elástico), eles têm esqueleto estilo Mixamo, textura e
 cotovelos. Esta pasta guarda os modelos originais e os passos que os preparam para o
 jogo. O Godot ignora `tools/` (`.gdignore`).
@@ -8,7 +8,7 @@ jogo. O Godot ignora `tools/` (`.gdignore`).
 O que um piloto novo precisa ter no Blender (medidas, ossos, clipes, encaixe no kart)
 está em `PREREQUISITOS_PILOTO.md`.
 
-Os cinco vêm do Blender já nas proporções finais e em metros (1,03, 1,06, 1,03, 1,03 e 0,98 m de
+Os seis vêm do Blender já nas proporções finais e em metros (1,03, 1,06, 1,03, 1,03, 0,98 e 1,03 m de
 altura) e entram no jogo em escala 1, pelo padrão "Encaixe piloto × kart" (veja abaixo e
 o README do jogo).
 
@@ -19,6 +19,7 @@ o README do jogo).
 | `originais/ulysses-piloto.glb` | Modelo do Ulysses: 99 ossos (os do Jarbas + 4 auxiliares de cotovelo e joelho), as mesmas 10 animações, 2 texturas de 4096 px (cabeça da Tripo e corpo), 2 logos e o volante/guidão de referência |
 | `originais/rafael-piloto.glb` (+ `.blend`) | Modelo do Rafael: o esqueleto do Ulysses (99 ossos), 1 textura de 4096 px da Tripo + boca e olhos de 1024, e o **rosto em shape keys** (35, veja abaixo), com 34 animações (as 10 de sempre, mais expressões, olhar, fala `ANIM_Fala` e os visemas `VIS_*`) |
 | `originais/marilia-piloto.glb` | Modelo da Marília, **sem rosto animado**: uma malha só (`Marilia_Corpo`, 1 material, 1 textura da Tripo com o rosto pintado), 77 ossos (esqueleto Mixamo com controles de IK; **nenhum osso de rosto ou de olho**; auxiliar só no quadril, `Quadril_Meio.L/R`), nenhum shape key e só 2 animações: `POSE_Kart` e `POSE_Moto` |
+| `originais/padela-piloto.glb` | Modelo do Padela: o esqueleto do Rafael **sem a `Raiz`** (61 ossos, todos com peso: `Hips` é a raiz do esqueleto; auxiliares de cotovelo, joelho e quadril, `Mandibula` e `Olho.L/R`), 1 textura da Tripo de 4096 px (jpeg) + boca e olhos de 1024, as malhas de cor lisa `Boca` (interior, dentes, língua), `Mao.L/R` (luvas) e `Olhos` (pupila, íris, branco), o **rosto em shape keys** (os mesmos 35 do Rafael, em `Padela_Corpo`) e as mesmas 34 animações (expressões, olhar, `ANIM_Fala`, `VIS_*`, `POSE_Kart`, `POSE_Moto`). Já vem limpo: sem `Palpebras` nem cópia do corpo para tirar, sem controles de IK nem ossos de rosto sem peso |
 | `build_personagem.py` | Passo 1 (Python + Pillow): grava `assets/models/personagens/<nome>.glb` |
 | `gerar_animacoes.gd` | Passo 2 (Godot headless): grava `assets/models/personagens/<nome>_animacoes.res` |
 | `medir_pegada.gd` | Mede a pegada das mãos no volante (`grip_point`, `grip_axis`) a partir da `drive_kart` do piloto e imprime as linhas do `.tres` do esqueleto (veja "Encaixe") |
@@ -36,7 +37,7 @@ O kart de cada um, o tamanho dos veículos e a medida do assento ficam em
 ## Regerar
 
 ```sh
-python3 tools/personagens/build_personagem.py jarbas     # ou henrique, ulysses, rafael, marilia
+python3 tools/personagens/build_personagem.py jarbas     # ou henrique, ulysses, rafael, marilia, padela
 Godot --headless --path . --import
 Godot --headless --path . -s res://tools/personagens/gerar_animacoes.gd -- jarbas
 ```
@@ -318,6 +319,7 @@ as regras; o jogo segue assim:
 | Henrique | (0,0002; 0,0524; −0,0038); direita (0,0160; 0,0604; −0,0279) | (1; 0,0004; 0,0016); direita (−0,8769; 0,0004; −0,4808) | 5,3 / 6,8 cm |
 | Ulysses | (0,0001; 0,0604; −0,0038) | (1; 0,0004; 0,0004) | 6,1 cm |
 | Marília | (0,0034; 0,0548; −0,0323); direita (−0,0112; 0,0508; 0,0298) | (0,9943; 0; 0,1067); direita (0,9365; 0; 0,3507) | 6,4 / 6,0 cm |
+| Padela | (0,0001; 0,0604; −0,0038) | (1; 0; 0,0004) | 6,1 cm |
 
 - **Volante longe ou baixo.** Nos veículos de volante bem mais baixo que o da referência
   (Cometa, Bugre) o punho passaria de 95% do braço esticado: o tronco inclina um
@@ -374,6 +376,34 @@ veículos, punho a 6,4 / 6,0 cm da pega, cotovelo 96–180°; joelho 114° (Padr
 122° (Cometa), 107° (Bugre) e 121° na Motoca (pés na pedaleira). Corrida no Kart Padrão e na
 Motoca e seleção de personagem sem nenhum aviso.
 
+### Padela
+
+O Padela é um piloto de rosto por shape keys como o Rafael e o Henrique (mesma configuração no
+passo 2: `shapes`, `blink_shapes`, `faces`; sem `falas` nem `prop_grip`; o `CharacterSkeleton` é o do
+Rafael, com `face` só com `Mandibula`, `lids` vazio, `follow_bones` e `corrective_shapes`). O que muda:
+
+- **Sem osso `Raiz`.** O Blender entregou o esqueleto sem ela: `Hips` é a raiz e a `POSE_Kart` já leva
+  o corpo até o assento nas trilhas do quadril (a `POSE_Moto` também). `_drive_pose` não tem raiz para
+  passar ao quadril e devolve a cópia como está. **Atenção:** o gerador só incluía na `drive_kart` os
+  ossos com pai (para deixar a `Raiz` de fora); sem a `Raiz` o quadril ficava de fora e o piloto
+  sentava em pé, com a pegada medida a 15 cm do punho. Agora `Hips` entra mesmo sem pai (`drive_bones`).
+- **Passo 1** (`"padela": {"src": ..., "islands": True, "shape_min_move": 0.001}`): a textura da Tripo
+  ocupa a área toda com pele, cabelo e macacão em ilhas coladas (como a do Henrique), então o atlas é por
+  ilha (120 ilhas → 43 peças, escala 0,442). O rosto sai em `Padela_Rosto` (6 primitivas: pele, cabelo,
+  bigode/barba, boca, olhos e cílio) e o macacão e o sintético ficam em `Padela_Corpo` (2 primitivas, sem
+  shape keys); 61 ossos.
+- **Pegada**: a `POSE_Kart` é a do Rafael e do Ulysses; a medida dá o mesmo número (ponto
+  (0,0001; 0,0604; −0,0038), eixo (1; 0; 0,0004), mão direita espelho), punho a 6,1 cm da pega.
+- **Sem gesto de escolha próprio** (ainda): `pick_gesture` vazio, a seleção usa `gesture_cheer`.
+- `portrait_offset` −0,78 (como o Rafael: mesmo corpo e mesma cabeça, topo da cabeça a 0,837 m acima da
+  origem do piloto no Kart Padrão). `tint_reference` (0,173; 0,153; 0,421): o azul-marinho do macacão
+  (média dos pontos azuis do atlas).
+
+Conferência (`poses_nos_karts.gd`, 2026-12-15): erro do IK das mãos 0,0 cm em todos os veículos, punho a
+6,1 cm da pega, cotovelo 115–180° nos karts e 88–108° na Motoca; joelho 121° (Treino, Bólido), 129° (Cometa),
+113° (Bugre) e 109° na Motoca (pés na pedaleira); topo da cabeça 0,837–0,841 m nos karts e 0,980 m na Motoca.
+Seleção de personagem e corrida (Kart Padrão) sem nenhum aviso.
+
 ### Conferência (`poses_nos_karts.gd`, 2026-11-21)
 
 Erro do IK das mãos 0,0 cm em todos os casos. "Virado" = maior esticada de braço com o
@@ -404,8 +434,8 @@ O **Henrique refeito** (rosto por shape keys) tem a mesma `POSE_Kart` de antes: 
 novo deu os mesmos números da tabela, e no Kart Padrão sai topo 0,869, punho a 5,3 / 6,8 cm da pega
 e erro do IK 0,0 cm em todos os veículos (`poses_nos_karts.gd`, 2026-12-15).
 
-Em `data/personagens/<nome>.tres`: `standard_fit` ligado, `showcase_scale` 1,85 nos cinco
+Em `data/personagens/<nome>.tres`: `standard_fit` ligado, `showcase_scale` 1,85 nos seis
 (em pé na seleção, todos na mesma escala), retrato `portrait_scale` 2,6 com
-`portrait_offset` −0,80 (Jarbas), −0,86 (Henrique), −0,75 (Ulysses), −0,78 (Rafael) e −0,55 (Marília), para
+`portrait_offset` −0,80 (Jarbas), −0,86 (Henrique), −0,75 (Ulysses), −0,78 (Rafael e Padela) e −0,55 (Marília), para
 os olhos ficarem na mesma altura da grade. Recoloração (jogador repetindo o personagem): só os
 pontos com matiz perto da `tint_reference` trocam de cor.

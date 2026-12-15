@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="CharacterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character_data.gd" id="1_data"]
+[ext_resource type="PackedScene" path="res://assets/models/personagens/padela.glb" id="2_model"]
+[ext_resource type="Resource" path="res://data/personagens/padela_esqueleto.tres" id="3_skel"]
+
+[resource]
+script = ExtResource("1_data")
+display_name = "Padela"
+tagline = "Piloto de barbicha e luvas azuis"
+description = "Barbicha aparada, cabelo no lugar e luvas azuis no volante. O mais equilibrado do grid: nenhum atributo se destaca, mas contorna bem as curvas e não deixa o kart sair do traçado."
+model_scene = ExtResource("2_model")
+skeleton = ExtResource("3_skel")
+standard_fit = true
+kart_scale = 1.0
+showcase_scale = 1.85
+portrait_scale = 2.6
+portrait_offset = Vector3(0, -0.78, 0)
+color = Color(0.96, 0.72, 0.14, 1)
+color_dark = Color(0.3, 0.19, 0.02, 1)
+tint_reference = Color(0.173, 0.153, 0.421, 1)
+speed = 3
+acceleration = 3
+handling = 4
+weight = 3

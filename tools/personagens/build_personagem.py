@@ -1,4 +1,4 @@
-"""Prepara o modelo de um piloto com textura (Jarbas, Henrique, Ulysses, Rafael, Marília) para o jogo.
+"""Prepara o modelo de um piloto com textura (Jarbas, Henrique, Ulysses, Rafael, Marília, Padela) para o jogo.
 
 Lê o modelo original de tools/personagens/originais/ (exportado do Blender com
 esqueleto, poses e expressões, já em metros e nas proporções finais do encaixe piloto ×
@@ -22,13 +22,13 @@ kart) e grava assets/models/personagens/<nome>.glb:
   mesma superfície;
 - Henrique: a aba do boné vai para um material próprio ("SemSombra_Aba_Bone", mesma
   textura), que no jogo não projeta sombra (ela escurecia o rosto);
-- Henrique e Rafael: o rosto em shape keys vai para uma malha própria (<nome>_Rosto);
+- Henrique, Rafael e Padela: o rosto em shape keys vai para uma malha própria (<nome>_Rosto);
 - Marília: sem rosto animado (uma malha, uma textura, nenhum shape key): nada de especial.
 
 As animações do arquivo (expressões, piscada, POSE_Kart, POSE_Moto) vão junto. As que o
 jogo usa são montadas no Godot por gerar_animacoes.gd (veja o README desta pasta).
 
-Uso: python3 tools/personagens/build_personagem.py jarbas|henrique|ulysses|rafael|marilia
+Uso: python3 tools/personagens/build_personagem.py jarbas|henrique|ulysses|rafael|marilia|padela
 """
 import colorsys
 import io
@@ -79,6 +79,11 @@ CHARACTERS = {
     # Uma malha só (Marilia_Corpo), uma textura da Tripo e esqueleto sem rosto: nada de
     # ossos de boca, olhos ou pálpebras, shape keys nem expressões. Só as poses sentadas.
     "marilia": {"src": "marilia-piloto.glb"},
+    # Rosto por shape keys (os mesmos 35 do Rafael), sem Palpebras nem cópia do corpo no
+    # arquivo: nada para tirar. A textura da Tripo ocupa a área toda, com pele, cabelo e
+    # macacão em ilhas coladas (como a do Henrique): por ilha, cada peça enche o fundo só
+    # com a própria cor. Sem Raiz no esqueleto (o quadril leva a descida da POSE_Kart).
+    "padela": {"src": "padela-piloto.glb", "islands": True, "shape_min_move": 0.001},
 }
 
 ATLAS = 2048

@@ -1,6 +1,6 @@
 extends SceneTree
 ## Monta as animações que o jogo usa para um piloto com esqueleto estilo Mixamo (Jarbas,
-## Henrique, Ulysses, Rafael, Marília) e grava em res://assets/models/personagens/<nome>_animacoes.res
+## Henrique, Ulysses, Rafael, Marília, Padela) e grava em res://assets/models/personagens/<nome>_animacoes.res
 ## (AnimationLibrary), com os mesmos nomes das do Celerino (idle, gesture_*, hand_*,
 ## face_*, body_*, eyes_look_*, blink), mais as poses sentadas drive_kart e drive_moto e o
 ## idle_stand (parado em pé nas telas de seleção).
@@ -31,13 +31,14 @@ extends SceneTree
 ##   Godot --headless --path . -s res://tools/personagens/gerar_animacoes.gd -- ulysses
 ##   Godot --headless --path . -s res://tools/personagens/gerar_animacoes.gd -- rafael
 ##   Godot --headless --path . -s res://tools/personagens/gerar_animacoes.gd -- marilia
+##   Godot --headless --path . -s res://tools/personagens/gerar_animacoes.gd -- padela
 ##   Godot --headless --path . -s res://tools/personagens/gerar_animacoes.gd -- celerino
 ##
 ## Piloto sem rosto (a Marília, `no_face`): o modelo só tem POSE_Kart e POSE_Moto, sem ossos de
 ## rosto nem de olho e sem blend shapes. Não saem as expressões (`face_*`), a piscada
 ## (`blink`) nem o olhar (`eyes_look_*`): o CharacterRig ignora o que não existe.
 ##
-## Rosto por shape keys (o Henrique e o Rafael): as expressões e a piscada levam também as trilhas de
+## Rosto por shape keys (o Henrique, o Rafael e o Padela): as expressões e a piscada levam também as trilhas de
 ## blend shape do modelo (o CharacterRig mexe neles pelo nome); as caras de sorriso e de
 ## convencido usam as expressões dele (EXP_Sorriso_Fechado, EXP_Debochado) em vez das
 ## misturas, e a fala do gesto de escolha ("SEXTOUU!") é montada com os visemas (VIS_*)
@@ -93,6 +94,17 @@ const CHARACTERS := {
 		"out": "res://assets/models/personagens/marilia_animacoes.res",
 		"gestos": [],
 		"no_face": true,
+	},
+	# Rosto por shape keys, como o Henrique (mesma configuração), sem fala nem objeto na mão e
+	# sem gesto de escolha próprio (a seleção usa gesture_cheer). O esqueleto não tem Raiz: o
+	# quadril já leva a descida da POSE_Kart (_drive_pose não precisa passar nada).
+	"padela": {
+		"model": "res://assets/models/personagens/padela.glb",
+		"out": "res://assets/models/personagens/padela_animacoes.res",
+		"gestos": [],
+		"shapes": true,
+		"blink_shapes": [&"eye_blink_L", &"eye_blink_R"],
+		"faces": {&"face_smiling": &"EXP_Sorriso_Fechado", &"face_smug": &"EXP_Debochado"},
 	},
 	"celerino": {
 		"out": "res://assets/models/personagens/celerino_animacoes.res",
@@ -315,7 +327,9 @@ func _run(cfg: Dictionary) -> void:
 	var drive_bones: Array = []
 	for i in j.parent.size():
 		var name := StringName(j.sk.get_bone_name(i))
-		if not FACE.has(name) and not EYE_MAP.values().has(name) and j.parent[i] >= 0:
+		# A raiz (Raiz) não entra: o quadril leva o deslocamento dela (_drive_pose). Sem Raiz
+		# no esqueleto (o Padela) o quadril é a própria raiz e tem de entrar.
+		if not FACE.has(name) and not EYE_MAP.values().has(name) and (j.parent[i] >= 0 or name == &"Hips"):
 			drive_bones.append(name)
 	for clip in DRIVE_CLIPS:
 		lib.add_animation(clip, _drive_pose(j_anims[DRIVE_CLIPS[clip]], drive_bones))

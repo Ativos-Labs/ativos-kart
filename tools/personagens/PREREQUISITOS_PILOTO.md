@@ -3,7 +3,7 @@
 Vale para um personagem novo no padrão do Jarbas, do Henrique e do Ulysses: gente em
 metros, esqueleto estilo Mixamo, cotovelos, textura. O Celerino não entra aqui (folha,
 braço elástico, outro esqueleto, `standard_fit` desligado). Rosto por shape keys (o
-Rafael e o Henrique) e piloto **sem rosto animado** (a Marília, veja "Piloto sem rosto")
+Rafael, o Henrique e o Padela) e piloto **sem rosto animado** (a Marília, veja "Piloto sem rosto")
 são variantes; o caminho normal é rosto por osso.
 
 O jogo não lê `.blend`. O Blender exporta um GLB de trabalho; um script gera o GLB que
@@ -55,7 +55,7 @@ Os dois lados usam `Left` / `Right`, não `.L` / `.R`, exceto os ossos de rosto.
 
 | Grupo | Ossos |
 |---|---|
-| Raiz | `Raiz`, pai de `Hips`. Fica no arquivo mesmo sem peso: na `POSE_Kart` é ela que desce o corpo até o assento (~0,19 m). O jogo não anima a raiz; o gerador passa esse deslocamento para o quadril. |
+| Raiz | `Raiz`, pai de `Hips`. Fica no arquivo mesmo sem peso: na `POSE_Kart` é ela que desce o corpo até o assento (~0,19 m). O jogo não anima a raiz; o gerador passa esse deslocamento para o quadril. **Opcional:** o Padela veio sem `Raiz`, com `Hips` como raiz do esqueleto e o deslocamento já nas trilhas do quadril; também funciona. |
 | Quadril e coluna | `Hips`, `Spine`, `Spine1`, `Spine2`, `Neck`, `Head` |
 | Clavículas | `LeftShoulder`, `RightShoulder` |
 | Braços | `LeftArm`, `LeftForeArm`, `LeftHand` e o lado `Right` |
