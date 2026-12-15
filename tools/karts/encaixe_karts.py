@@ -20,7 +20,13 @@ KartData.driver_origin() = S' - assento de referência. A relação entre piloto
 a mesma.
 
 A moto usa a POSE_Moto: o assento de referência é o selim embaixo do quadril e o
-"volante" é o meio do guidão, entre as manoplas (medidos nos três pilotos, média).
+"volante" é o meio do guidão, entre as manoplas (medidos nos três pilotos, média). Ela
+fica com BIKE_FIT da escala pelo ΔZ (proporção com os karts; veja BIKE_FIT) e os pés vão
+por IK até o foot_point (a pedaleira), com o joelho na faixa dos karts (113° a 124°).
+
+`race_scale` (escala do conjunto na corrida) encolhia o piloto junto: o script o tira do
+.tres e incorpora o tamanho ao k (a caixa de batida, que já estava na escala da corrida,
+muda só k / race_scale).
 
 Este script lê os data/karts/*.tres, calcula k e, se o veículo ainda não estiver na
 escala (k diferente de 1), multiplica por k tudo o que é medida no espaço do kart:
@@ -53,6 +59,12 @@ REF_TILT = 59.0  # inclinação do plano do volante (graus da horizontal)
 REF_SADDLE = (0.0, 0.282, 0.030)
 REF_BAR = (0.0, 0.502, -0.326)
 REF_BAR_SPREAD = 0.161  # meia distância entre as manoplas na pose
+# Moto: fração da escala pelo ΔZ que ela recebe (KartData.BIKE_FIT). O guidão da Motoca é
+# baixo, largo e reto: os critérios dos braços se contradizem (ΔZ 1,0; ΔY 1,4; largura das
+# manoplas 0,5), então o tamanho sai da proporção com os karts (comprimento entre 1,11 e
+# 1,52 m, altura até a do Cometa, cabeça do piloto perto da do Cometa) e o IK cobre mãos
+# e pés (foot_point na pedaleira).
+BIKE_FIT = 0.75
 
 # S de cada veículo, no espaço do .tres ANTES do encaixe (medido na linha central com
 # mapas de ocupação de 1 cm; padrão = o vinco medido no Blender pelo documento). Depois
@@ -86,13 +98,17 @@ DEFAULTS = {
     "hitbox_size": (0.0, 0.0, 0.0),
     "seat_point": (0.0, 0.0, 0.0),
     "turn_lean_degrees": 0.0,
+    "race_scale": 1.0,
+    "foot_point": (0.0, 0.0, 0.0),
+    "seat_foot_point": (0.0, 0.0, 0.0),
 }
 SCENE_HITBOX = (1.5439453, 0.5, 2.1572266)  # caixa de res://scenes/kart.tscn
 EXHAUST_DEFAULTS = {"radius": 0.05, "length": 0.0}
 # Campos multiplicados por k (medidas no espaço do kart).
 SCALED = ["model_scale", "model_offset", "front_wheel_radius", "rear_wheel_radius", "seat_position",
           "steering_wheel_center", "steering_wheel_radius", "hand_grip_point", "seat_back_point",
-          "seat_front_z", "floor_height", "foot_limit_z", "foot_spread"]
+          "seat_front_z", "floor_height", "foot_limit_z", "foot_spread", "foot_point",
+          "seat_foot_point"]
 
 
 def parse_value(text):
@@ -170,6 +186,14 @@ class Tres:
                     break
         self.lines.insert(at, "%s = %s" % (key, fmt(value)))
 
+    def remove(self, key, section=lambda l: l.startswith("[resource]")):
+        rng = self._section(section)
+        for i in range(rng[0] + 1, rng[1]):
+            m = re.match(r"^(\w+) = ", self.lines[i])
+            if m and m.group(1) == key:
+                del self.lines[i]
+                return
+
     def save(self):
         open(self.path, "w", encoding="utf-8").write("\n".join(self.lines))
 
@@ -193,6 +217,8 @@ def fit_scale(S, W, bike):
     kv = rdy / dy if dy > 0 else kh
     spread = abs(kh - kv) / ((kh + kv) / 2.0)
     k = kh if spread > 0.10 else kd
+    if bike:
+        k *= BIKE_FIT
     return k, {"d": d, "kd": kd, "kh": kh, "kv": kv, "spread": spread, "angle": math.degrees(math.atan2(dy, dz)),
                "rule": "ΔZ" if spread > 0.10 else "S→W"}
 
@@ -204,6 +230,9 @@ def report(name, t, info, k, bike):
     # Volante em relação ao assento, comparado com a referência.
     rel = (W[1] - S[1], S[2] - W[2])
     ref_rel = (ref_w[1] - ref_s[1], ref_s[2] - ref_w[2])
+    if bike:
+        # A moto fica em BIKE_FIT da escala pelo ΔZ: o guidão de referência encolhe junto.
+        ref_rel = (ref_rel[0] * BIKE_FIT, ref_rel[1] * BIKE_FIT)
     err = math.hypot(rel[0] - ref_rel[0], rel[1] - ref_rel[1])
     print("%-15s k %.4f (%s; S→W %.4f, ΔZ %.4f, ΔY %.4f, %.0f%% de diferença, ângulo %.1f° / ref %.1f°)" % (
         name, k, info["rule"], info["kd"], info["kh"], info["kv"], info["spread"] * 100.0, info["angle"],
@@ -240,12 +269,20 @@ def main():
             S = MEDIDAS[name]
         W = value(t, "steering_wheel_center")
         k, info = fit_scale(S, W, bike)
-        if abs(k - 1.0) > 1e-4:
+        # race_scale antigo (encolhia o veículo E o piloto na corrida): sai do .tres. A caixa de
+        # batida já estava na escala da corrida, então ela muda só o que o tamanho na corrida muda.
+        rs = value(t, "race_scale")
+        if abs(k - 1.0) > 1e-4 or abs(rs - 1.0) > 1e-4:
             old = {key: value(t, key) for key in SCALED}
             for key in SCALED:
+                # Campo ausente e zero (= "sem medida"): continua ausente.
+                if t.get(key) is None and old[key] in (0.0, (0.0, 0.0, 0.0)):
+                    continue
                 t.set(key, mul(old[key], k))
             hit = value(t, "hitbox_size")
-            t.set("hitbox_size", mul(hit if hit != (0.0, 0.0, 0.0) else SCENE_HITBOX, k), after="turn_lean_degrees")
+            t.set("hitbox_size", mul(hit if hit != (0.0, 0.0, 0.0) else SCENE_HITBOX, k / rs),
+                  after="turn_lean_degrees")
+            t.remove("race_scale")
             t.set("seat_point", mul(S, k), after="seat_position")
             # Escapamentos (sub_resources KartExhaust).
             for header in t.sections('[sub_resource type="Resource" id="Resource_saida'):
@@ -263,7 +300,9 @@ def main():
                 t = Tres(os.path.join(KARTS, fname))
         print()
         report(name, t, info, k, bike)
-        if not write and abs(k - 1.0) > 1e-4:
+        if abs(rs - 1.0) > 1e-4:
+            print("%15s race_scale %.2f incorporado (k na corrida %.4f; caixa de batida × %.4f)" % ("", rs, k, k / rs))
+        if not write and (abs(k - 1.0) > 1e-4 or abs(rs - 1.0) > 1e-4):
             print("%15s (simulado: rode com --gravar para gravar)" % "")
     if not write:
         print("\nNada gravado (use --gravar).")

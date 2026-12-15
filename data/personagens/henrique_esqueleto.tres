@@ -16,15 +16,19 @@ arm_right = PackedStringArray("RightArm", "RightForeArm", "RightHand")
 legs = PackedStringArray("LeftUpLeg", "LeftLeg", "LeftFoot", "LeftToeBase", "RightUpLeg", "RightLeg", "RightFoot", "RightToeBase")
 fingers_left = PackedStringArray("LeftHandIndex1", "LeftHandIndex2", "LeftHandIndex3", "LeftHandMiddle1", "LeftHandMiddle2", "LeftHandMiddle3", "LeftHandRing1", "LeftHandRing2", "LeftHandRing3", "LeftHandPinky1", "LeftHandPinky2", "LeftHandPinky3", "LeftHandThumb1", "LeftHandThumb2", "LeftHandThumb3")
 fingers_right = PackedStringArray("RightHandIndex1", "RightHandIndex2", "RightHandIndex3", "RightHandMiddle1", "RightHandMiddle2", "RightHandMiddle3", "RightHandRing1", "RightHandRing2", "RightHandRing3", "RightHandPinky1", "RightHandPinky2", "RightHandPinky3", "RightHandThumb1", "RightHandThumb2", "RightHandThumb3")
-face = PackedStringArray("Canto_Boca.L", "Canto_Boca.R", "Labio_Sup", "Labio_Inf", "Mandibula", "Palpebra_Inf.L", "Palpebra_Inf.R", "Palpebra_Sup.L", "Palpebra_Sup.R", "Sobrancelha_Ext.L", "Sobrancelha_Ext.R", "Sobrancelha_Int.L", "Sobrancelha_Int.R")
+face = PackedStringArray("Mandibula")
 eyes = PackedStringArray("Olho.L", "Olho.R")
-lids = PackedStringArray("Palpebra_Sup.L", "Palpebra_Sup.R", "Palpebra_Inf.L", "Palpebra_Inf.R")
+lids = PackedStringArray()
 eyelid_closed_offset = 0.0
 follow_bones = {
 "Quadril_Meio.L": "LeftUpLeg",
 "Quadril_Meio.R": "RightUpLeg"
 }
 follow_share = 0.5
+corrective_shapes = {
+"eye_blink_L_corr": "eye_blink_L",
+"eye_blink_R_corr": "eye_blink_R"
+}
 animations = ExtResource("2_anims")
 stand_idle = &"idle_stand"
 drive_pose = &"drive_kart"

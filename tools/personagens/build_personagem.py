@@ -1,4 +1,4 @@
-"""Prepara o modelo de um piloto com textura (Jarbas, Henrique, Ulysses) para o jogo.
+"""Prepara o modelo de um piloto com textura (Jarbas, Henrique, Ulysses, Rafael, Marília, Padela) para o jogo.
 
 Lê o modelo original de tools/personagens/originais/ (exportado do Blender com
 esqueleto, poses e expressões, já em metros e nas proporções finais do encaixe piloto ×
@@ -21,12 +21,14 @@ kart) e grava assets/models/personagens/<nome>.glb:
 - logos: transparência recortada (alpha scissor) em vez de mistura, para caberem na
   mesma superfície;
 - Henrique: a aba do boné vai para um material próprio ("SemSombra_Aba_Bone", mesma
-  textura), que no jogo não projeta sombra (ela escurecia o rosto).
+  textura), que no jogo não projeta sombra (ela escurecia o rosto);
+- Henrique, Rafael e Padela: o rosto em shape keys vai para uma malha própria (<nome>_Rosto);
+- Marília: sem rosto animado (uma malha, uma textura, nenhum shape key): nada de especial.
 
 As animações do arquivo (expressões, piscada, POSE_Kart, POSE_Moto) vão junto. As que o
 jogo usa são montadas no Godot por gerar_animacoes.gd (veja o README desta pasta).
 
-Uso: python3 tools/personagens/build_personagem.py jarbas|henrique|ulysses|rafael
+Uso: python3 tools/personagens/build_personagem.py jarbas|henrique|ulysses|rafael|marilia|padela
 """
 import colorsys
 import io
@@ -36,7 +38,7 @@ import os
 import struct
 import sys
 
-from PIL import Image, ImageDraw, ImageMath
+from PIL import Image, ImageDraw, ImageFilter, ImageMath
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "karts"))
@@ -47,12 +49,17 @@ CHARACTERS = {
     "jarbas": {"src": "jarbas-piloto.glb"},
     "henrique": {
         "src": "henrique-piloto.glb",
+        "islands": True,
         # A aba do boné fazia uma sombra grande no rosto (medido na tela de seleção e na
         # corrida). Ela é azul e fica na frente da testa (y 0,92 a 0,96, até z 0,20); a
         # frente da copa, logo acima, não passa de z 0,09, e a pele da testa é outro
         # material (PELE__).
         "no_shadow": [{"name": "Aba_Bone", "mesh": "Henrique_Corpo", "material": "TECIDO__tripo_mat_4699cc3b",
                        "min_y": 0.91, "min_front_z": 0.095, "hue": (0.5, 0.75), "min_saturation": 0.3}],
+        # Rosto por shape keys, como o Rafael: as pálpebras à parte (Palpebras) e a cópia do
+        # corpo sem esqueleto (_REF_Corpo_original) ficam escondidas no .blend e saem.
+        "drop": ("Palpebras", "_REF_Corpo_original"),
+        "shape_min_move": 0.001,
     },
     # Duas texturas de 4096 (cabeça da Tripo e corpo refeito) usando só 27% e 40% da área:
     # inteiras, cada uma viraria ~1000 px no atlas; por ilha de UV, o dobro.
@@ -69,6 +76,14 @@ CHARACTERS = {
                "fill_under_eyes": {"mesh": "Rafael_Rosto", "eyes": ("Olho.L", "Olho.R"),
                                    "band": (0.008, 0.014, 0.026, 0.036), "half_width": (0.02, 0.034),
                                    "toward": (0.0, 0.35, 0.94), "amount": 0.7}},
+    # Uma malha só (Marilia_Corpo), uma textura da Tripo e esqueleto sem rosto: nada de
+    # ossos de boca, olhos ou pálpebras, shape keys nem expressões. Só as poses sentadas.
+    "marilia": {"src": "marilia-piloto.glb"},
+    # Rosto por shape keys (os mesmos 35 do Rafael), sem Palpebras nem cópia do corpo no
+    # arquivo: nada para tirar. A textura da Tripo ocupa a área toda, com pele, cabelo e
+    # macacão em ilhas coladas (como a do Henrique): por ilha, cada peça enche o fundo só
+    # com a própria cor. Sem Raiz no esqueleto (o quadril leva a descida da POSE_Kart).
+    "padela": {"src": "padela-piloto.glb", "islands": True, "shape_min_move": 0.001},
 }
 
 ATLAS = 2048
@@ -92,7 +107,7 @@ def main():
     js = g.js
     _drop_scene_nodes(g, DROP_NODES + tuple(cfg.get("drop", ())))
     _strip_unused_attributes(js)
-    _split_shape_keys(g)
+    _split_shape_keys(g, cfg.get("shape_min_move", 0.0))
     _clean_skeleton(g)
     _rename_bones(js)
     for rule in cfg.get("no_shadow", []):
@@ -242,13 +257,17 @@ def _rename_bones(js):
 
 # --- Shape keys ---------------------------------------------------------------------------
 
-def _split_shape_keys(g):
+def _split_shape_keys(g, min_move=0.0):
     """Malha com shape keys (o rosto do Rafael): as primitivas que algum shape key mexe vão
     para uma malha nova, "<nó sem o _Corpo>_Rosto", num nó irmão com o mesmo esqueleto, e
     levam os shape keys e as trilhas de peso das animações; as outras (tecido, sapatos)
     ficam na malha original, sem shape keys. No jogo cada vértice de uma malha com shape
     keys passa pela mistura deles a cada quadro (na web, um passe de GPU por shape key
-    ligado): assim só os ~5 mil vértices do rosto pagam isso."""
+    ligado): assim só os ~5 mil vértices do rosto pagam isso.
+
+    `min_move` (metros): uma primitiva cujos shape keys nunca passam disso em nenhum vértice
+    fica de fora do rosto. No Henrique o boné (3,4 mil vértices) tem 13 vértices que as
+    sobrancelhas mexem 0,4 mm: levá-lo junto triplicaria o custo do rosto à toa."""
     js = g.js
     for node_index, node in enumerate(list(js["nodes"])):
         if "mesh" not in node:
@@ -259,7 +278,7 @@ def _split_shape_keys(g):
             continue
         moving, still = [], []
         for p in prims:
-            moved = any(any(x != 0 for v in g.read_accessor(acc) for x in v)
+            moved = any(any(abs(x) > min_move for v in g.read_accessor(acc) for x in v)
                         for t in p.get("targets", []) for key, acc in t.items() if key == "POSITION")
             (moving if moved else still).append(p)
         if not still or not moving:
@@ -547,10 +566,16 @@ def _build_atlas(g, islands=False):
     vert_xf = {}  # id(primitiva) -> {vértice: (função de remapear UV)} (ilhas de UV)
     for i, pc in enumerate(pieces):
         x, y, bw, bh = placed[i]
-        img = pc["img"].resize((bw, bh), Image.LANCZOS)
         if pc["logo"]:
-            atlas.paste(img, (x, y))
+            atlas.paste(pc["img"].resize((bw, bh), Image.LANCZOS), (x, y))
         else:
+            # O fundo das ilhas de UV (a cor que a Tripo deixa entre elas, o azul do macacão
+            # ao lado da pele) é preenchido com a cor das bordas ANTES de reduzir: o filtro da
+            # redução mistura uns 7 px em volta, e com o fundo azul o rosto do Henrique ficou
+            # cheio de fios azuis nas costuras. A máscara encolhe 1 px antes, para os pixels
+            # de borda que já misturam o fundo não contarem como cor da ilha.
+            solid = pc["mask"].point(lambda v: 255 if v >= 128 else 0).filter(ImageFilter.MinFilter(3))
+            img = _dilate(pc["img"].convert("RGB"), solid).resize((bw, bh), Image.LANCZOS)
             mask = pc["mask"].resize((bw, bh), Image.BOX)
             atlas.paste(_dilate(img.convert("RGB"), mask).convert("RGBA"), (x, y))
         rect = pc["rect"]

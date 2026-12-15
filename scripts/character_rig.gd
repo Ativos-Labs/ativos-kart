@@ -92,6 +92,10 @@ var has_hand_targets := false
 var foot_target_l := Vector3.ZERO
 var foot_target_r := Vector3.ZERO
 var has_foot_targets := false
+## Pilotos de outro tamanho que o do veículo (o Celerino e os adversários na moto, em
+## kart_scale): o tornozelo vai na direção do alvo, mas para nesta fração da perna (coxa +
+## canela), com o joelho dobrado como o dos pilotos do padrão. 0 = vai até o alvo.
+var foot_reach := 0.0
 ## Medidas do banco e do assoalho do kart (KartData.cockpit(), espaço do nó pai). Com
 ## `skeleton_data.fit_seat`, a pose sentada é montada a partir delas.
 var cockpit := {}:
@@ -737,6 +741,11 @@ func _bake_static(layer: Layer) -> void:
 func _add_layer(anim_name: StringName, mask: StringName, group: StringName, additive := false) -> Layer:
 	var anim: Animation = _anims.get(anim_name)
 	if anim == null:
+		# Piloto sem rosto (a Marília: sem ossos de rosto nem blend shapes, `face` vazio no
+		# esqueleto): não há expressão, olhar nem piscada para tocar, e o jogo as pede em
+		# toda parte (a expressão padrão, as reações, a piscada a cada poucos segundos).
+		if skeleton_data.face.is_empty() and (group == &"face" or group == &"eyes" or group == &"blink"):
+			return null
 		push_warning("Animação não encontrada: %s" % anim_name)
 		return null
 	var layer := Layer.new()
@@ -1300,7 +1309,9 @@ func _process(delta: float) -> void:
 		_pose_look_camera(delta)
 		if not fit and skeleton_data.drive_pose == &"":
 			_pose_legs()
-		if has_foot_targets and not _bike:
+		# Pés nos pedais / na pedaleira da moto. Em pé do lado da moto (empurrando), o passo
+		# cuida das pernas sozinho; descendo ou subindo, ele parte do pé na pedaleira.
+		if has_foot_targets and (not _bike or _push_w < 1.0):
 			_pose_legs_to_targets()
 		if _push_w > 0.0 or _crouch > 0.0:
 			_pose_walk(delta)
@@ -1635,8 +1646,9 @@ func _update_push(delta: float) -> void:
 		# Sai do chão esticando o corpo.
 		_crouch = maxf(1.0 - p * 4.0, 0.0)
 	else:
-		# Amortece a queda e levanta.
-		_crouch = sin(PI * minf((_hop_t - HOP_LAND) / (1.0 - HOP_LAND), 1.0)) * 0.8
+		# Amortece a queda e levanta. No fim fica 0 de verdade (sin(PI) dá 1e-16, e com
+		# _crouch > 0 o passo continuaria mexendo nas pernas com ele já sentado).
+		_crouch = sin(PI * minf((_hop_t - HOP_LAND) / (1.0 - HOP_LAND), 1.0)) * 0.8 if _hop_t < 1.0 else 0.0
 	# A pose troca quando ele sai do chão (descendo) e também quando sai do chão para subir.
 	var stand := _hop_down and _hop_t >= HOP_TAKEOFF
 	if not _hop_down:
@@ -1697,6 +1709,12 @@ func _pose_walk(delta: float) -> void:
 		# Pé apontando como na pose de antes do IK (no chão em pé, na pedaleira sentado).
 		var foot_g := _global(foot)
 		var foot_dir := (foot_g.basis.y).normalized()
+		if skeleton_data.drive_pose == &"":
+			# Sem pose em pé pronta (o Celerino): as pernas continuam na pose sentada montada
+			# por código, então em pé o pé volta para o repouso (plano no chão, para a frente
+			# do corpo, que já está virado de lado para a moto).
+			var stand_dir := (_rest_global_basis(foot) * Vector3.UP).normalized()
+			foot_dir = foot_dir.slerp(stand_dir, smoothstep(0.0, 1.0, _push_w)).normalized()
 		# Sentado agachando: o pé fica onde está na pose (na pedaleira) enquanto o corpo
 		# desce, então os joelhos dobram, no mesmo plano em que já dobram.
 		var seat_ankle := from_skel * foot_g.origin + Vector3.UP * _applied_drop
@@ -1724,9 +1742,11 @@ func _pose_walk(delta: float) -> void:
 		# Ainda (ou já) no selim: o alvo vai da pedaleira para o do chão junto com a descida.
 		ankle = seat_ankle.lerp(ankle, _push_w)
 		pole = seat_pole.slerp(pole, _push_w).normalized()
-		if lift > 0.0:
-			# No ar, a ponta do pé desce um pouco.
-			foot_dir = foot_dir.slerp((to_skel.basis * Vector3.DOWN).normalized(), 0.25 * sin(PI * (t - 0.5) / 0.5))
+		if lift > 0.0 and _walk_amp > 0.0:
+			# No ar, a ponta do pé desce um pouco (só andando: parado, os dois pés ficam
+			# apoiados no chão, e no selim, na pedaleira).
+			foot_dir = foot_dir.slerp((to_skel.basis * Vector3.DOWN).normalized(),
+					0.25 * sin(PI * (t - 0.5) / 0.5) * _walk_amp * _push_w)
 		_leg_ik(parent_g, upleg, shin, foot, to_skel * ankle, pole, foot_dir)
 
 
@@ -1807,8 +1827,9 @@ func _rotate_global(i: int, rotation_basis: Basis) -> void:
 
 
 ## Pernas esticadas até os alvos dos tornozelos (foot_target_l/r): IK de dois ossos a
-## partir do quadril da pose, com o joelho dobrando no mesmo plano em que dobra na pose. O
-## pé mantém o giro que tinha em relação à canela (na POSE_Kart, apoiado nos pedais).
+## partir do quadril da pose, com o joelho dobrando no mesmo plano em que dobra na pose (na
+## moto, aberto para fora por `bike_knee_spread`, para não entrar no tanque). O pé mantém o
+## giro que tinha em relação à canela (na POSE_Kart, apoiado nos pedais).
 func _pose_legs_to_targets() -> void:
 	var to_skel := _parent_to_skeleton()
 	for side in 2:
@@ -1822,16 +1843,26 @@ func _pose_legs_to_targets() -> void:
 		var upper_g := parent_g * _local(upleg)
 		var hip := upper_g.origin
 		var knee_now := (upper_g * _local(leg)).origin
-		var ankle := to_skel * (foot_target_l if side == 0 else foot_target_r)
+		var target := foot_target_l if side == 0 else foot_target_r
+		var ankle := to_skel * target
 		var a := _rest_pos[leg].length()
 		var b := _rest_pos[foot].length()
 		var to := ankle - hip
 		var dist := maxf(to.length(), 1e-5)
 		var dir := to / dist
+		if foot_reach > 0.0 and dist > (a + b) * foot_reach:
+			dist = (a + b) * foot_reach
+			ankle = hip + dir * dist
 		var pole := (knee_now - hip) - dir * (knee_now - hip).dot(dir)
 		if pole.length_squared() < 1e-8:
 			pole = to_skel.basis * Vector3.UP
 		pole = pole.normalized()
+		if _bike and skeleton_data.bike_knee_spread > 0.0 and target.x != 0.0:
+			# Para fora = para o lado do pé (o alvo esquerdo tem x negativo no kart).
+			var outward := to_skel.basis * Vector3(signf(target.x), 0.0, 0.0)
+			outward -= dir * outward.dot(dir)
+			if outward.length_squared() > 1e-8:
+				pole = pole.slerp(outward.normalized(), skeleton_data.bike_knee_spread).normalized()
 		var knee := hip + dir * a
 		if dist < (a + b) * 0.9995:
 			var cos_a := clampf((a * a + dist * dist - b * b) / (2.0 * a * dist), -1.0, 1.0)
@@ -1841,6 +1872,13 @@ func _pose_legs_to_targets() -> void:
 		_aim_in(upleg, parent_g.basis.orthonormalized(), knee - hip)
 		upper_g = parent_g * _local(upleg)
 		_aim_in(leg, upper_g.basis.orthonormalized(), ankle - (upper_g * _local(leg)).origin)
+		if foot_reach > 0.0 and target.x != 0.0:
+			# Pernas sem pose pronta (o Celerino): com o joelho aberto, o pé giraria junto e
+			# ficaria apontando para o lado. Ele aponta para a frente da moto, um pouco para
+			# fora e para baixo, apoiado.
+			var leg_g := upper_g * _local(leg)
+			var forward := to_skel.basis * Vector3(signf(target.x) * 0.3, -0.25, -1.0)
+			_aim_in(foot, leg_g.basis.orthonormalized(), forward)
 
 
 func _pose_legs() -> void:

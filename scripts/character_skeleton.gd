@@ -80,6 +80,10 @@ extends Resource
 @export var drive_pose := &""
 ## Pose sentada na moto (veículos com turn_lean_degrees). Vazio = a mesma do kart.
 @export var bike_pose := &""
+## Na moto com pedaleira (KartData.foot_point): quanto o joelho abre para fora do plano em
+## que dobra na pose (0 = o plano da pose, 1 = direto para o lado), para a coxa e o joelho
+## não entrarem no tanque.
+@export_range(0.0, 1.0, 0.01) var bike_knee_spread := 0.35
 ## Direção das coxas e canelas sem drive_pose (espaço do personagem: +Z = frente).
 @export var thigh_direction := Vector3(0.12, -0.12, 1.0)
 @export var shin_direction := Vector3(0.05, -0.5, 1.0)

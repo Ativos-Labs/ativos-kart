@@ -1,6 +1,6 @@
 extends SceneTree
 ## Monta as animações que o jogo usa para um piloto com esqueleto estilo Mixamo (Jarbas,
-## Henrique, Ulysses) e grava em res://assets/models/personagens/<nome>_animacoes.res
+## Henrique, Ulysses, Rafael, Marília, Padela) e grava em res://assets/models/personagens/<nome>_animacoes.res
 ## (AnimationLibrary), com os mesmos nomes das do Celerino (idle, gesture_*, hand_*,
 ## face_*, body_*, eyes_look_*, blink), mais as poses sentadas drive_kart e drive_moto e o
 ## idle_stand (parado em pé nas telas de seleção).
@@ -30,9 +30,15 @@ extends SceneTree
 ##   Godot --headless --path . -s res://tools/personagens/gerar_animacoes.gd -- henrique
 ##   Godot --headless --path . -s res://tools/personagens/gerar_animacoes.gd -- ulysses
 ##   Godot --headless --path . -s res://tools/personagens/gerar_animacoes.gd -- rafael
+##   Godot --headless --path . -s res://tools/personagens/gerar_animacoes.gd -- marilia
+##   Godot --headless --path . -s res://tools/personagens/gerar_animacoes.gd -- padela
 ##   Godot --headless --path . -s res://tools/personagens/gerar_animacoes.gd -- celerino
 ##
-## Rosto por shape keys (o Rafael): as expressões e a piscada levam também as trilhas de
+## Piloto sem rosto (a Marília, `no_face`): o modelo só tem POSE_Kart e POSE_Moto, sem ossos de
+## rosto nem de olho e sem blend shapes. Não saem as expressões (`face_*`), a piscada
+## (`blink`) nem o olhar (`eyes_look_*`): o CharacterRig ignora o que não existe.
+##
+## Rosto por shape keys (o Henrique, o Rafael e o Padela): as expressões e a piscada levam também as trilhas de
 ## blend shape do modelo (o CharacterRig mexe neles pelo nome); as caras de sorriso e de
 ## convencido usam as expressões dele (EXP_Sorriso_Fechado, EXP_Debochado) em vez das
 ## misturas, e a fala do gesto de escolha ("SEXTOUU!") é montada com os visemas (VIS_*)
@@ -42,16 +48,21 @@ const CELERINO := "res://assets/models/personagens/celerino.glb"
 ## Modelo e saída de cada personagem.
 ## `gestos`: animações de escolha (gestos_escolha.gd) que entram na biblioteca. O Celerino
 ## usa as animações do próprio glb; a biblioteca dele só tem o gesto de escolha.
+## `no_face`: piloto sem rosto animado (só as poses sentadas vêm do modelo).
 const CHARACTERS := {
 	"jarbas": {
 		"model": "res://assets/models/personagens/jarbas.glb",
 		"out": "res://assets/models/personagens/jarbas_animacoes.res",
 		"gestos": [&"gesture_arms_crossed"],
 	},
+	# Rosto por shape keys, como o Rafael (veja abaixo), sem fala própria.
 	"henrique": {
 		"model": "res://assets/models/personagens/henrique.glb",
 		"out": "res://assets/models/personagens/henrique_animacoes.res",
 		"gestos": [&"gesture_point_forward"],
+		"shapes": true,
+		"blink_shapes": [&"eye_blink_L", &"eye_blink_R"],
+		"faces": {&"face_smiling": &"EXP_Sorriso_Fechado", &"face_smug": &"EXP_Debochado"},
 	},
 	"ulysses": {
 		"model": "res://assets/models/personagens/ulysses.glb",
@@ -76,6 +87,24 @@ const CHARACTERS := {
 		# o lado do polegar. [esquerda, direita (espelho em X)].
 		"prop_grip": [[Vector3(0.0001, 0.0644, -0.0288), Vector3(1.0, 0.0004, 0.0004)],
 				[Vector3(-0.0001, 0.0644, -0.0288), Vector3(-1.0, 0.0004, 0.0004)]],
+	},
+	# Sem rosto (nenhum osso de rosto, nenhum blend shape) e sem gesto de escolha próprio.
+	"marilia": {
+		"model": "res://assets/models/personagens/marilia.glb",
+		"out": "res://assets/models/personagens/marilia_animacoes.res",
+		"gestos": [],
+		"no_face": true,
+	},
+	# Rosto por shape keys, como o Henrique (mesma configuração), sem fala nem objeto na mão e
+	# sem gesto de escolha próprio (a seleção usa gesture_cheer). O esqueleto não tem Raiz: o
+	# quadril já leva a descida da POSE_Kart (_drive_pose não precisa passar nada).
+	"padela": {
+		"model": "res://assets/models/personagens/padela.glb",
+		"out": "res://assets/models/personagens/padela_animacoes.res",
+		"gestos": [],
+		"shapes": true,
+		"blink_shapes": [&"eye_blink_L", &"eye_blink_R"],
+		"faces": {&"face_smiling": &"EXP_Sorriso_Fechado", &"face_smug": &"EXP_Debochado"},
 	},
 	"celerino": {
 		"out": "res://assets/models/personagens/celerino_animacoes.res",
@@ -261,17 +290,18 @@ func _run(cfg: Dictionary) -> void:
 	if not cfg.has("model"):
 		_run_celerino(cfg)
 		return
+	var no_face: bool = cfg.get("no_face", false)
 	var model := _instance(cfg["model"])
 	var celerino := _instance(CELERINO)
 	j = Skel.new(model.find_child("Skeleton3D", true, false) as Skeleton3D)
 	c = Skel.new(celerino.find_child("Skeleton3D", true, false) as Skeleton3D)
 	c_anims = _animations(celerino)
 	j_anims = _animations(model)
-	for clip in OWN_CLIPS:
+	for clip in (DRIVE_CLIPS.values() if no_face else OWN_CLIPS):
 		if not j_anims.has(clip):
 			push_error("o modelo não tem a animação %s" % clip)
 			return
-	var sample_anim: Animation = j_anims[&"EXP_Neutro"]
+	var sample_anim: Animation = j_anims[&"POSE_Kart" if no_face else &"EXP_Neutro"]
 	_prefix = str(sample_anim.track_get_path(0)).split(":")[0]
 	_check_rest_poses()
 	for side in ["L", "R"]:
@@ -285,24 +315,29 @@ func _run(cfg: Dictionary) -> void:
 	_face_shapes = [&"*"] if cfg.get("shapes", false) else []
 	var faces: Dictionary = cfg.get("faces", {})
 	# Expressões, piscada e poses sentadas do próprio modelo.
-	for clip in FACE_CLIPS:
-		lib.add_animation(clip, _copy(j_anims[FACE_CLIPS[clip]], FACE, _face_shapes))
-	for clip in faces:
-		lib.add_animation(clip, _copy(j_anims[faces[clip]], FACE, _face_shapes))
-	if not faces.has(&"face_smiling"):
-		lib.add_animation(&"face_smiling", _mixed_face(&"EXP_Alegria", {&"Mandibula": [&"EXP_Neutro", 1.0]}))
-	lib.add_animation(&"face_screaming", _mixed_face(&"EXP_Surpresa", {&"Mandibula": [&"EXP_Boca_Aberta", 1.0]}))
-	lib.add_animation(&"blink", _copy(j_anims[&"ANIM_Piscar"], LIDS, cfg.get("blink_shapes", [])))
+	if not no_face:
+		for clip in FACE_CLIPS:
+			lib.add_animation(clip, _copy(j_anims[FACE_CLIPS[clip]], FACE, _face_shapes))
+		for clip in faces:
+			lib.add_animation(clip, _copy(j_anims[faces[clip]], FACE, _face_shapes))
+		if not faces.has(&"face_smiling"):
+			lib.add_animation(&"face_smiling", _mixed_face(&"EXP_Alegria", {&"Mandibula": [&"EXP_Neutro", 1.0]}))
+		lib.add_animation(&"face_screaming", _mixed_face(&"EXP_Surpresa", {&"Mandibula": [&"EXP_Boca_Aberta", 1.0]}))
+		lib.add_animation(&"blink", _copy(j_anims[&"ANIM_Piscar"], LIDS, cfg.get("blink_shapes", [])))
 	var drive_bones: Array = []
 	for i in j.parent.size():
 		var name := StringName(j.sk.get_bone_name(i))
-		if not FACE.has(name) and not EYE_MAP.values().has(name) and j.parent[i] >= 0:
+		# A raiz (Raiz) não entra: o quadril leva o deslocamento dela (_drive_pose). Sem Raiz
+		# no esqueleto (o Padela) o quadril é a própria raiz e tem de entrar.
+		if not FACE.has(name) and not EYE_MAP.values().has(name) and (j.parent[i] >= 0 or name == &"Hips"):
 			drive_bones.append(name)
 	for clip in DRIVE_CLIPS:
 		lib.add_animation(clip, _drive_pose(j_anims[DRIVE_CLIPS[clip]], drive_bones))
 
 	# Do Celerino.
 	for clip in RETARGET_CLIPS:
+		if no_face and String(clip).begins_with("eyes_"):
+			continue
 		lib.add_animation(clip, _retarget(c_anims[clip], not NO_HAND_ALIGN.has(clip)))
 	for shape in HAND_SHAPES:
 		for side in ["L", "R"]:
@@ -318,7 +353,7 @@ func _run(cfg: Dictionary) -> void:
 	lib.add_animation(&"idle_stand", _idle_stand(lib.get_animation(&"idle")))
 
 	# Escolha na seleção de personagem: gestos do corpo inteiro e a cara de convencido.
-	if not faces.has(&"face_smug"):
+	if not no_face and not faces.has(&"face_smug"):
 		lib.add_animation(&"face_smug", _mixed_face(&"EXP_Alegria", {&"Mandibula": [&"EXP_Neutro", 1.0],
 				&"Palpebra_Sup.L": [&"EXP_Olhos_Fechados", 0.4], &"Palpebra_Sup.R": [&"EXP_Olhos_Fechados", 0.4]}))
 	for fala in cfg.get("falas", []):

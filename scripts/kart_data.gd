@@ -4,10 +4,11 @@ extends Resource
 ## Para criar um kart novo: duplique res://data/karts/standard_kart.tres,
 ## troque o modelo e os atributos, e adicione-o na lista em GameState.
 ##
-## Tamanho: padrão "Encaixe piloto × kart". Os pilotos (Jarbas, Henrique, Ulysses) nunca
-## mudam de escala: o veículo é que se ajusta a eles, pela distância do assento
-## (`seat_point`) ao centro do volante (`steering_wheel_center`), igual à do kart de
-## referência (o Kart Padrão, com o modelo original na escala 0,06). Kart novo: meça o
+## Tamanho: padrão "Encaixe piloto × kart". Os pilotos (Jarbas, Henrique, Ulysses, Rafael)
+## nunca mudam de escala, nem nos menus nem na corrida: o veículo é que se ajusta a eles,
+## pela distância do assento (`seat_point`) ao centro do volante (`steering_wheel_center`),
+## igual à do kart de referência (o Kart Padrão, com o modelo original na escala 0,06). Na
+## moto, o ΔZ do selim ao guidão vezes BIKE_FIT (proporção com os karts). Kart novo: meça o
 ## assento e rode tools/karts/encaixe_karts.py, que escala o modelo e todas as medidas
 ## deste recurso (veja "Encaixe piloto × kart" no README do jogo).
 
@@ -23,6 +24,15 @@ const REF_WHEEL := Vector3(0.0, 0.307, -0.196)
 ## Na moto (POSE_Moto, média dos pilotos): o selim embaixo do quadril e o meio do guidão.
 const REF_SADDLE := Vector3(0.0, 0.282, 0.030)
 const REF_BAR := Vector3(0.0, 0.502, -0.326)
+## Moto: fração da escala pelo ΔZ selim → guidão que ela recebe no encaixe. O guidão da
+## Motoca é baixo, largo e reto (os critérios dos braços pedem de 0,5 a 1,4); o tamanho sai
+## da proporção com os karts (comprimento, altura e a cabeça do piloto perto da do Cometa)
+## e o IK cobre mãos e pés. Igual a BIKE_FIT em tools/karts/encaixe_karts.py.
+const BIKE_FIT := 0.75
+## Quanto a cabeça fica mais alta na POSE_Moto que na POSE_Kart, acima da origem do piloto
+## (topo da cabeça na Motoca 0,970/0,988/0,966/0,972 m contra 0,836/0,872/0,839/0,836 m no
+## Kart Padrão: Jarbas, Henrique, Ulysses e Rafael).
+const BIKE_HEAD_RISE := 0.13
 
 @export var display_name := "Kart"
 @export_multiline var description := ""
@@ -39,8 +49,9 @@ const REF_BAR := Vector3(0.0, 0.502, -0.326)
 @export var model_offset := Vector3.ZERO
 
 @export_group("Na corrida")
-## Escala do modelo com o piloto durante a corrida (as telas de seleção usam 1).
-## Menor que 1 em veículos altos, para não taparem a pista atrás da câmera.
+## Escala do modelo com o piloto durante a corrida (as telas de seleção usam 1). Deixe em
+## 1: ela encolhe o piloto junto, e os pilotos não mudam de escala. Veículo grande demais
+## se ajusta no encaixe (model_scale e medidas; tools/karts/encaixe_karts.py).
 @export_range(0.5, 1.5, 0.01) var race_scale := 1.0
 ## Inclinação máxima (graus) para DENTRO da curva, como uma moto: veículo e piloto
 ## deitam juntos para o lado da curva. 0 = kart comum (a carroceria balança um
@@ -93,8 +104,14 @@ const REF_BAR := Vector3(0.0, 0.502, -0.326)
 ## Onde fica o tornozelo DIREITO dos pilotos do padrão (espaço do kart; o esquerdo é o
 ## espelho em X), em veículos cujo painel ou capô é mais baixo que o do kart de
 ## referência: as pernas da POSE_Kart (joelhos altos) atravessariam a carenagem, então
-## esticam por IK até aqui, com o quadril onde a pose deixou. Zero = pernas da pose.
+## esticam por IK até aqui, com o quadril onde a pose deixou. Zero = pernas da pose. Na
+## moto, a pedaleira.
 @export var foot_point := Vector3.ZERO
+## Moto: onde fica o tornozelo DIREITO do Celerino e dos adversários (que sentam em
+## `seat_position`, menores e mais atrás que os pilotos do padrão), por fora da carenagem.
+## Zero = rumo ao `foot_point`. O tornozelo para antes, se a perna não chegar com o joelho
+## dobrado (KartVisual.BIKE_FOOT_REACH).
+@export var seat_foot_point := Vector3.ZERO
 ## Pegada que não fica num aro (guidão de moto): ponto da manopla onde a mão DIREITA
 ## segura, no espaço do kart. A esquerda é o espelho em volta do centro do volante.
 ## Zero = as mãos seguram o aro (raio + ângulo acima).

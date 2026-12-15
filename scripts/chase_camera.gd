@@ -227,12 +227,14 @@ func _look_point() -> Vector3:
 
 
 ## Veículos de banco alto (o piloto sentado mais alto que no Kart Padrão): a câmera e o
-## ponto para onde ela olha sobem o mesmo tanto, para a cabeça do piloto tapar a pista do
-## mesmo jeito em todos.
+## ponto para onde ela olha sobem o mesmo tanto que a cabeça, para ela tapar a pista do
+## mesmo jeito em todos. Na moto a POSE_Moto ainda deixa a cabeça mais alta que a POSE_Kart.
 func _lift() -> float:
 	if target == null or target.data == null:
 		return 0.0
-	return maxf(target.data.driver_origin().y, 0.0) * target.data.race_scale
+	var d := target.data
+	var head := d.driver_origin().y + (KartData.BIKE_HEAD_RISE if d.is_bike() else 0.0)
+	return maxf(head, 0.0) * d.race_scale
 
 
 func _glide_amount() -> float:

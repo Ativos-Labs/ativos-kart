@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="CharacterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character_data.gd" id="1_data"]
+[ext_resource type="PackedScene" path="res://assets/models/personagens/marilia.glb" id="2_model"]
+[ext_resource type="Resource" path="res://data/personagens/marilia_esqueleto.tres" id="3_skel"]
+
+[resource]
+script = ExtResource("1_data")
+display_name = "Marília"
+tagline = "Piloto de coque e óculos"
+description = "Coque no lugar, óculos no rosto e o macacão azul da Ativos. A mais leve do grid: acelera rápido e contorna as curvas com precisão, mas perde na reta e sente quando levam uma fechada."
+model_scene = ExtResource("2_model")
+skeleton = ExtResource("3_skel")
+standard_fit = true
+kart_scale = 1.0
+showcase_scale = 1.85
+portrait_scale = 2.6
+portrait_offset = Vector3(0, -0.55, 0)
+color = Color(0.82, 0.3, 0.62, 1)
+color_dark = Color(0.27, 0.06, 0.2, 1)
+tint_reference = Color(0.126, 0.245, 0.537, 1)
+speed = 2
+acceleration = 4
+handling = 5
+weight = 2
